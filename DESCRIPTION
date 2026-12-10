@@ -1,6 +1,6 @@
 Package: BrazilCrime
 Title: Accesses Brazilian Public Security Data from SINESP Since 2015
-Version: 0.2.1
+Version: 0.3.0.9000
 Authors@R: 
     c(
     person("Giovanni", "Vargette", , "g216978@dac.unicamp.br", role = c("aut", "cre"),
@@ -19,19 +19,19 @@ VignetteBuilder: knitr
 Imports: 
     dplyr,
     forecast,
-    geobr,
     ggplot2,
-    janitor,
-    lubridate,
-    openxlsx,
-    tidyr,
     utils
 Depends: 
-    R (>= 3.5)
-LazyData: true
-LazyDataCompression: xz
+    R (>= 4.1.0)
 Suggests: 
+    bookdown,
+    formatR,
+    ggcorrplot,
+    kableExtra,
     knitr,
+    lubridate,
     rmarkdown,
-    testthat (>= 3.0.0)
+    stringr,
+    testthat (>= 3.0.0),
+    tidyr
 Config/testthat/edition: 3

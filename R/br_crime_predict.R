@@ -25,9 +25,9 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
 
   # Converter data
   if (is.character(dados$data)) {
-    dados$data <- lubridate::ym(dados$data)
+    dados$data <- as.Date(paste0(substr(dados$data, 1, 7), "-01"))
   } else if (inherits(dados$data, "Date")) {
-    dados$data <- lubridate::ym(format(dados$data, "%Y-%m"))
+    dados$data <- as.Date(format(dados$data, "%Y-%m-01"))
   } else {
     stop("A coluna 'data' deve estar no formato 'YYYY-MM' ou ser do tipo Date")
   }
@@ -37,8 +37,8 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
 
   # Conversão para objeto ts
   message("Convertendo dados para objeto 'ts'")
-  start_year <- lubridate::year(min(dados$data))
-  start_period <- if (freq == "monthly") lubridate::month(min(dados$data)) else 1
+  start_year <- as.integer(format(min(dados$data), "%Y"))
+  start_period <- if (freq == "monthly") as.integer(format(min(dados$data), "%m")) else 1
   frequency <- if (freq == "monthly") 12 else 1
 
   ts_obj <- ts(ts_data, start = c(start_year, start_period), frequency = frequency)

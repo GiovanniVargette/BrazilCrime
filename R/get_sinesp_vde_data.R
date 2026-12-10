@@ -63,11 +63,9 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
 
   # Criar coluna 'data' no formato YYYY-MM como Date
   if ("ano" %in% names(df) && "mes" %in% names(df)) {
-    df$data <- lubridate::ym(paste(df$ano, stringr::str_pad(df$mes, 2, pad = "0")))
+    df$data <- as.Date(sprintf("%d-%02d-01", as.integer(df$ano), as.integer(df$mes)))
   }
 
   message("Query completed.")
-  old <- options(timeout = 60)
-  on.exit(options(old))
   return(df)
 }
