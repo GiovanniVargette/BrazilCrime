@@ -16,7 +16,8 @@ get_sinesp_vde_data(
 \arguments{
 \item{state}{State to be filtered. Character or vector. Default is "all".}
 
-\item{city}{City to be filtered. Character or vector. Default is "all".}
+\item{city}{Municipality to be filtered: either names (character; requires
+\code{state}) or IBGE codes (numeric, 7 digits). Default is "all".}
 
 \item{year}{Year(s) of the crime. Integer or vector. Default is "all".}
 
@@ -30,15 +31,46 @@ and \code{data} are replaced by \code{n_meses}, the number of months with data i
 that year (a value below 12 means the year is incomplete).}
 }
 \value{
-A data frame with the filtered data, one row per month
-(\code{granularity = "month"}) or per year (\code{granularity = "year"}).
+A data frame with one row per place, indicator, breakdown and month
+(\code{granularity = "month"}) or year (\code{granularity = "year"}). Besides the
+columns of the source, it has \code{cod_ibge} (IBGE municipality code),
+\code{categoria}, \code{unidade}, \code{valor} and \code{nivel_territorial}.
 }
 \description{
 This function collects criminal data from the SINESP VDE database (2015–2024).
 It supports filtering by state, city, year, crime category and typology.
 }
+\details{
+\strong{Counting unit.} Each indicator is counted in a different unit and stores
+its count in a different column of the source (\code{total_vitima}, \code{total} or
+\code{total_peso}). The column \code{valor} always holds the count that applies to the
+indicator of the row, and \code{unidade} states its unit. See
+\link{sinesp_vde_dicionario} for the full list.
+
+\strong{Territorial level.} Only part of the indicators is broken down by
+municipality (homicide, femicide, robbery followed by death, suicide and a
+few others). Thefts, robberies, rape, deaths caused by state agents, drug and
+firearm seizures, missing persons and fire department indicators exist only
+as state totals. The column \code{nivel_territorial} identifies each row:
+\itemize{
+\item \code{"municipio"}: count for the municipality in \code{municipio}/\code{cod_ibge};
+\item \code{"uf"}: state total of an indicator that has no municipal breakdown
+(\code{municipio} is \code{"NÃO INFORMADO"} and \code{cod_ibge} is \code{NA});
+\item \code{"municipio nao informado"}: records of a municipal indicator whose
+municipality was not reported. They must be added to the municipal rows
+to obtain the state total.
+}
+
+\strong{Breakdowns.} \code{abrangencia} separates records of the state police forces
+from those of the Federal Police and the Federal Highway Police; \code{arma},
+\code{agente} and \code{faixa_etaria} are filled only for the indicators listed in
+\link{sinesp_vde_dicionario}. Add the rows up when a total is needed.
+}
 \examples{
 \donttest{
 dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
 }
+}
+\seealso{
+\link{sinesp_vde_dicionario}, \link{sinesp_vde_cobertura}
 }
