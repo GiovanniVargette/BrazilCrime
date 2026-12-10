@@ -50,15 +50,13 @@ A função utiliza modelos ARIMA e exponenciais suavizados para prever os valore
 
 # Sintaxe
 
-br_crime_predict(dados, ts_col="total", log = TRUE,freq = "monthly",h = 12,level = 95)
+br_crime_predict(dados, ts_col = "total", freq = "monthly", h = 12, level = 95)
 
 ## Argumentos
 
--dados: Data_frame que contém as informações a serem utilizdas.
+-dados: Data frame com uma única série temporal (um evento e um local), sem períodos repetidos ou faltando.
 
 -ts_col: Nome da variável que será utilizada na previsão (Por exemplo: "total", "total_vitima").
-
--log: Lógico. Se TRUE, aplica transformação logarítmica nos dados antes da modelagem. Útil para séries com variância crescente.
 
 -freq: Granularidade dos dados, mensal ("monthly"), ou se estão agrupados anualmente ("yearly).
 
@@ -78,13 +76,12 @@ dados <- BrazilCrime::get_sinesp_vde_data(
   year = 2015:2023
 )
 
-# Criar coluna de data (YYYY-MM)
-dados <- dados|>
-  dplyr::mutate(data = lubridate::ymd(paste0(ano, "-", mes, "-01"))) |>
+# A coluna `data` já vem pronta de get_sinesp_vde_data()
+dados <- dados |>
   dplyr::arrange(data)
 
 # Rodar previsão
-BrazilCrime::br_crime_predict(dados = dados,ts_col = "total_vitima", log = TRUE)
+BrazilCrime::br_crime_predict(dados = dados, ts_col = "total_vitima")
 ```
 
 # Interpretação
@@ -93,11 +90,9 @@ O gráfico gerado inclui:
 
 A série histórica original
 
-A previsão para os próximos steps_ahead meses
+A previsão para os próximos `h` períodos
 
 Intervalos de confiança para as estimativas
-
-Indicação visual das transformações (caso o log = TRUE tenha sido ativado)
 
 # Considerações 
 
