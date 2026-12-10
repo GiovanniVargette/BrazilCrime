@@ -79,6 +79,12 @@ sp_anuais <- BrazilCrime::get_sinesp_vde_data(
   granularity = "year"
 )
 
+# A coluna `abrangencia` separa os registros das polícias estaduais dos da
+# Polícia Federal. Aqui ficamos com os estaduais e com os anos completos
+# (`n_meses` informa quantos meses compõem cada ano).
+sp_anuais <- sp_anuais |>
+  dplyr::filter(abrangencia == "Estadual", n_meses == 12)
+
 
 kableExtra::kable(head(sp_anuais), format = "latex", booktabs = TRUE, caption = "Visualização dos primeiros registros") |>
   kableExtra::kable_styling(latex_options = c("scale_down", "hold_position"))
@@ -89,7 +95,7 @@ kableExtra::kable(head(sp_anuais), format = "latex", booktabs = TRUE, caption = 
 #library(ggplot2)
 
 ggplot2::ggplot(sp_anuais, ggplot2::aes(x = ano, y = total)) +
-  ggplot2::geom_line(color = "#0072B2", size = 1.2) +
+  ggplot2::geom_line(color = "#0072B2", linewidth = 1.2) +
   ggplot2::geom_point(color = "#D55E00", size = 2) +
   ggplot2::facet_wrap(~evento) +
   ggplot2::labs(
@@ -115,11 +121,18 @@ sp_anuais_vit <- BrazilCrime::get_sinesp_vde_data(
   granularity = "year"
 )
 
+# Somar as desagregações (por exemplo, registros estaduais e federais) e
+# manter apenas os anos completos
+sp_anuais_vit <- sp_anuais_vit |>
+  dplyr::filter(n_meses == 12) |>
+  dplyr::group_by(ano, evento) |>
+  dplyr::summarise(total_vitima = sum(total_vitima, na.rm = TRUE), .groups = "drop")
+
 # Quebrar nomes longos nos títulos dos facetes
 sp_anuais_vit$evento <- stringr::str_wrap(sp_anuais_vit$evento, width = 20)
 
 ggplot2::ggplot(sp_anuais_vit, ggplot2::aes(x = ano, y = total_vitima)) +
-  ggplot2::geom_line(color = "#0072B2", size = 1.2) +
+  ggplot2::geom_line(color = "#0072B2", linewidth = 1.2) +
   ggplot2::geom_point(color = "#D55E00", size = 2) +
   ggplot2::facet_wrap(~evento) +
   ggplot2::labs(
@@ -154,12 +167,12 @@ dados_var <- dados_var |>
 
 # Criar gráfico com smoothing
 ggplot2::ggplot(dados_var, ggplot2::aes(x = data)) +
-  ggplot2::geom_line(ggplot2::aes(y = total_vitima, color = "Valores mensais"), size = 0.8) +
+  ggplot2::geom_line(ggplot2::aes(y = total_vitima, color = "Valores mensais"), linewidth = 0.8) +
   ggplot2::geom_smooth(
     ggplot2::aes(y = total_vitima, color = "Tendência"),
     method = "loess",
     se = FALSE,
-    size = 1.2,
+    linewidth = 1.2,
     span = 0.3
   ) +
   ggplot2::scale_color_manual(

@@ -128,8 +128,8 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
   }
   if (!identical(city, "all") && !identical(city, FALSE)) {
     # Indicadores sem desagregação municipal somem ao filtrar por município:
-    # avisa quando o usuário pediu explicitamente algum deles.
-    if (!identical(typology, "all") || !identical(category, "all")) {
+    # avisa quando o usuário pediu explicitamente algum deles em `typology`.
+    if (!identical(typology, "all")) {
       so_uf <- intersect(
         unique(df$evento),
         dic$evento[dic$nivel_territorial == "uf"]
