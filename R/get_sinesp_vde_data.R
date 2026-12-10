@@ -161,7 +161,7 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     df <- summarise_by_year(df)
   } else {
     # Criar coluna 'data' (primeiro dia do mês de referência)
-    df$data <- as.Date(sprintf("%d-%02d-01", as.integer(df$ano), as.integer(df$mes)))
+    df$data <- month_start(df$ano, df$mes)
   }
 
   incompletas <- incomplete_series(df, series, year)
@@ -259,26 +259,45 @@ add_dictionary_columns <- function(df) {
   df
 }
 
-# Soma que devolve NA quando todos os valores são NA (em vez de 0),
-# para não transformar "indicador sem essa contagem" em zero.
-sum_or_na <- function(x) {
-  x <- suppressWarnings(as.numeric(x))
-  if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
-}
-
 # Agrega os dados mensais por ano, mantendo todas as demais dimensões.
+# Usa rowsum() em vez de summarise() por grupo: a base tem milhões de grupos.
+# Colunas sem nenhum valor no grupo continuam NA (em vez de virar zero), para
+# não transformar "indicador sem essa contagem" em zero.
 summarise_by_year <- function(df) {
-  mes <- NULL
   contagens <- intersect(count_cols, names(df))
   grupos <- setdiff(names(df), c(contagens, "mes", "data"))
 
-  df |>
-    dplyr::group_by(dplyr::across(dplyr::all_of(grupos))) |>
-    dplyr::summarise(
-      dplyr::across(dplyr::all_of(contagens), sum_or_na),
-      n_meses = dplyr::n_distinct(mes),
-      .groups = "drop"
-    )
+  agrupado <- dplyr::group_by(df, dplyr::across(dplyr::all_of(grupos)))
+  id <- dplyr::group_indices(agrupado)
+  out <- as.data.frame(dplyr::group_keys(agrupado))
+  if (nrow(df) == 0) {
+    out[contagens] <- lapply(df[contagens], function(x) x[0])
+    out$n_meses <- integer(0)
+    return(dplyr::as_tibble(out))
+  }
+
+  valores <- as.matrix(as.data.frame(lapply(df[contagens], as.numeric)))
+  tem_valor <- !is.na(valores)
+  valores[!tem_valor] <- 0
+  somas <- rowsum(valores, id)
+  somas[rowsum(tem_valor + 0L, id) == 0] <- NA
+
+  inteiras <- vapply(df[contagens], is.integer, logical(1))
+  for (col in contagens) {
+    out[[col]] <- if (inteiras[[col]]) as.integer(somas[, col]) else somas[, col]
+  }
+  out$n_meses <- tabulate(id[!duplicated(id * 13L + as.integer(df$mes))],
+                          nbins = nrow(out))
+  dplyr::as_tibble(out)
+}
+
+# Primeiro dia do mês como Date. Converte só as combinações distintas de ano e
+# mês: as.Date() sobre milhões de strings leva mais de um minuto.
+month_start <- function(ano, mes) {
+  chave <- as.integer(ano) * 12L + as.integer(mes) - 1L
+  unicas <- unique(chave)
+  datas <- as.Date(sprintf("%d-%02d-01", unicas %/% 12L, unicas %% 12L + 1L))
+  datas[match(chave, unicas)]
 }
 
 # Remove acentos e caixa para comparar nomes digitados pelo usuário.
