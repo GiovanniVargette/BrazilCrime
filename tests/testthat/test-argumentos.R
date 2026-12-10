@@ -25,3 +25,11 @@ test_that("unknown values are errors instead of empty results", {
 test_that("a city must exist in the selected state", {
   expect_error(consulta(state = "RJ", city = "Campinas"), "Unknown value in `city`")
 })
+
+test_that("year aceita anos escritos como texto", {
+  expect_equal(
+    suppressMessages(get_sinesp_vde_data(state = "AC", year = "2021")),
+    suppressMessages(get_sinesp_vde_data(state = "AC", year = 2021))
+  )
+  expect_error(suppressMessages(get_sinesp_vde_data(year = "abc")), "`year` must be")
+})

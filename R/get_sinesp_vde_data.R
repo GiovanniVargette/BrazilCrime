@@ -120,6 +120,8 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
 
   if (!identical(year, "all")) {
     anos <- unique(sinesp_vde_data$ano)
+    # Aceita anos escritos como texto ("2023"), como no uso anterior do pacote.
+    if (is.character(year)) year <- suppressWarnings(as.numeric(year))
     if (!is.numeric(year) || !all(year %in% anos)) {
       stop("`year` must be \"all\" or years between ", min(anos), " and ",
            max(anos), ".", call. = FALSE)
