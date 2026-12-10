@@ -29,6 +29,13 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
   granularity <- match.arg(granularity, c("month", "year"))
   df <- sinesp_vde_data
 
+  # A categoria vem do dicionário de indicadores, que cobre todos os eventos
+  # da base (o script de atualização falha se algum ficar sem classificação).
+  df$categoria <- sinesp_vde_dicionario$categoria[
+    match(df$evento, sinesp_vde_dicionario$evento)
+  ]
+  df <- dplyr::relocate(df, categoria, .before = evento)
+
   # --- Função de filtro mais robusta
   filter_data <- function(df, category, typology, city, state, year) {
     if (!identical(state, "all")) {
