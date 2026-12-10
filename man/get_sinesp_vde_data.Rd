@@ -24,10 +24,14 @@ get_sinesp_vde_data(
 
 \item{typology}{Crime typology (e.g., "Furto de veículo"). Character or vector. Default is "all".}
 
-\item{granularity}{Level of temporal granularity: "year" or "month". Default is "month".}
+\item{granularity}{Level of temporal granularity: "month" (default) or "year".
+With "year", the counts are summed within each year and the columns \code{mes}
+and \code{data} are replaced by \code{n_meses}, the number of months with data in
+that year (a value below 12 means the year is incomplete).}
 }
 \value{
-A data frame with the filtered or summarized data.
+A data frame with the filtered data, one row per month
+(\code{granularity = "month"}) or per year (\code{granularity = "year"}).
 }
 \description{
 This function collects criminal data from the SINESP VDE database (2015–2024).
