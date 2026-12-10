@@ -15,6 +15,7 @@
 #'
 #' @return Lista com modelo ajustado, previsao e grafico ggplot2.
 #' @importFrom stats ts setNames
+#' @importFrom utils globalVariables
 #' @export
 
 br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95) {
@@ -107,7 +108,7 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
   # Metadados para o título
   tipo_crime <- unique(dados$evento)
   localidade <- paste0(unique(dados$municipio), " - ", unique(dados$uf))
-  conf_label <- paste0("Intervalo de confiança (", level, "%)")
+  conf_label <- paste0("Intervalo de confian\u00e7a (", level, "%)")
 
 
   p <- ggplot2::ggplot(df_plot, ggplot2::aes(x = date)) +
@@ -138,6 +139,6 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
 }
 
 # Evitar notas no R CMD check sobre variáveis do ggplot2
-if(getRversion() >= "2.15.1") utils::globalVariables(c(
+globalVariables(c(
   "value", "forecast", "lower", "upper"
 ))

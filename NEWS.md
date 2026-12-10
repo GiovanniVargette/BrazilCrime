@@ -1,4 +1,4 @@
-# BrazilCrime (versão de desenvolvimento)
+# BrazilCrime 0.3.0.9000
 
 ## Correções
 

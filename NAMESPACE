@@ -7,3 +7,4 @@ importFrom(stats,
   setNames,
   ts
 )
+importFrom(utils,globalVariables)
