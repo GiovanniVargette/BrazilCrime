@@ -1,7 +1,15 @@
-#' get_sinesp_vde_data Function
+#' Public security data from SINESP VDE
 #'
-#' This function collects criminal data from the SINESP VDE database (2015–2024).
-#' It supports filtering by state, city, year, crime category and typology.
+#' Returns data from the SINESP VDE database of the Brazilian Ministry of
+#' Justice and Public Security, by state and, for part of the indicators, by
+#' municipality. It supports filtering by state, city, year, crime category
+#' and typology.
+#'
+#' The function does not query the Ministry's website: it reads a copy of the
+#' database that is shipped with the package and updated at each release. Use
+#' [sinesp_vde_info()] to see when the copy was extracted and which period it
+#' covers. Later corrections made by the Ministry are only incorporated when
+#' the package is updated.
 #'
 #' @param state State to be filtered. Character or vector. Default is "all".
 #' @param city Municipality to be filtered: either names (character; requires
@@ -35,6 +43,14 @@
 #'     to obtain the state total.
 #' }
 #'
+#' **Coverage.** Series do not start in the same month in every state and
+#' some have months without data. When part of the series requested does not
+#' cover the whole period of the result, the function says so in a message and
+#' attaches the affected rows of [sinesp_vde_cobertura] to the result as the
+#' attribute `"cobertura"`. Where the source had more than one row for the
+#' same place, month, indicator and breakdown, the rows were added together,
+#' as instructed by the Ministry.
+#'
 #' **Breakdowns.** `abrangencia` separates records of the state police forces
 #' from those of the Federal Police and the Federal Highway Police; `arma`,
 #' `agente` and `faixa_etaria` are filled only for the indicators listed in
@@ -45,7 +61,8 @@
 #'   columns of the source, it has `cod_ibge` (IBGE municipality code),
 #'   `categoria`, `unidade`, `valor` and `nivel_territorial`.
 #'
-#' @seealso [sinesp_vde_dicionario], [sinesp_vde_cobertura]
+#' @seealso [sinesp_vde_info()], [sinesp_vde_dicionario],
+#'   [sinesp_vde_cobertura]
 #'
 #' @examples
 #' \donttest{
@@ -74,9 +91,6 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
   if (!identical(state, "all")) {
     df <- dplyr::filter(df, tolower(uf) %in% tolower(state))
   }
-  if (!identical(year, "all")) {
-    df <- dplyr::filter(df, ano %in% year)
-  }
   if (!identical(category, "all")) {
     df <- dplyr::filter(df, tolower(categoria) %in% tolower(category))
   }
@@ -84,6 +98,16 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     df <- dplyr::filter(df, tolower(evento) %in% tolower(typology))
   }
 
+  # Séries (UF x indicador x abrangência) pedidas, antes dos filtros de ano e
+  # município, para avaliar a cobertura mesmo quando o período pedido não tem
+  # nenhuma linha.
+  series <- dplyr::distinct(
+    df, dplyr::across(dplyr::all_of(c("uf", "evento", "abrangencia")))
+  )
+
+  if (!identical(year, "all")) {
+    df <- dplyr::filter(df, ano %in% year)
+  }
   if (!identical(city, "all") && !identical(city, FALSE)) {
     # Indicadores sem desagregação municipal somem ao filtrar por município:
     # avisa quando o usuário pediu explicitamente algum deles.
@@ -115,8 +139,72 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     df$data <- as.Date(sprintf("%d-%02d-01", as.integer(df$ano), as.integer(df$mes)))
   }
 
-  message("Query completed.")
+  incompletas <- incomplete_series(df, series, year)
+  if (nrow(incompletas) > 0) {
+    attr(df, "cobertura") <- incompletas
+  }
+
+  message(
+    "SINESP VDE data extracted on ", format(sinesp_vde_meta$extraido_em),
+    ", covering ", format(sinesp_vde_meta$periodo_inicio, "%Y-%m"), " to ",
+    format(sinesp_vde_meta$periodo_fim, "%Y-%m"), "."
+  )
+  if (nrow(incompletas) > 0) {
+    message(
+      nrow(incompletas), " series (state x indicator) in this result do not ",
+      "cover the whole period requested. See attr(x, \"cobertura\") and ",
+      "?sinesp_vde_cobertura."
+    )
+  }
   return(df)
+}
+
+#' Information about the copy of the SINESP VDE database in the package
+#'
+#' [get_sinesp_vde_data()] reads a copy of the SINESP VDE database stored in
+#' the package. This function reports when that copy was extracted from the
+#' Ministry of Justice and Public Security and which period it covers.
+#'
+#' @return A list with:
+#' \describe{
+#'   \item{extraido_em}{Date on which the spreadsheets were downloaded.}
+#'   \item{fonte}{Address of the page of the Ministry that publishes them.}
+#'   \item{periodo_inicio, periodo_fim}{First and last month covered.}
+#'   \item{linhas}{Number of rows of the copy in the package.}
+#'   \item{linhas_fonte}{Number of rows of the source, before repeated rows
+#'     were added together.}
+#'   \item{arquivos}{Data frame with the address, SHA-256 hash and number of
+#'     rows of each yearly spreadsheet.}
+#' }
+#' @examples
+#' sinesp_vde_info()$periodo_fim
+#' @export
+sinesp_vde_info <- function() {
+  sinesp_vde_meta
+}
+
+# Séries (UF x indicador x abrangência) da consulta que não cobrem todo o
+# período pedido: começam depois, terminam antes ou não têm dado algum.
+incomplete_series <- function(df, series, year) {
+  inicio <- sinesp_vde_meta$periodo_inicio
+  fim <- sinesp_vde_meta$periodo_fim
+  if (!identical(year, "all")) {
+    inicio <- max(inicio, as.Date(sprintf("%d-01-01", as.integer(min(year)))))
+    fim <- min(fim, as.Date(sprintf("%d-12-01", as.integer(max(year)))))
+  }
+
+  # com filtro de município, só interessam os indicadores que restaram
+  if (nrow(df) > 0) {
+    series <- series[series$evento %in% unique(df$evento), , drop = FALSE]
+  }
+
+  cob <- merge(sinesp_vde_cobertura, series,
+               by = c("uf", "evento", "abrangencia"))
+  incompleta <- is.na(cob$primeiro_mes) |
+    cob$primeiro_mes > inicio | cob$ultimo_mes < fim
+  cob <- cob[incompleta, , drop = FALSE]
+  rownames(cob) <- NULL
+  cob
 }
 
 # Colunas de contagem da base do Sinesp VDE

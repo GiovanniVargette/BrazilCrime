@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_sinesp_vde_data.R
 \name{get_sinesp_vde_data}
 \alias{get_sinesp_vde_data}
-\title{get_sinesp_vde_data Function}
+\title{Public security data from SINESP VDE}
 \usage{
 get_sinesp_vde_data(
   state = "all",
@@ -37,10 +37,18 @@ columns of the source, it has \code{cod_ibge} (IBGE municipality code),
 \code{categoria}, \code{unidade}, \code{valor} and \code{nivel_territorial}.
 }
 \description{
-This function collects criminal data from the SINESP VDE database (2015–2024).
-It supports filtering by state, city, year, crime category and typology.
+Returns data from the SINESP VDE database of the Brazilian Ministry of
+Justice and Public Security, by state and, for part of the indicators, by
+municipality. It supports filtering by state, city, year, crime category
+and typology.
 }
 \details{
+The function does not query the Ministry's website: it reads a copy of the
+database that is shipped with the package and updated at each release. Use
+\code{\link[=sinesp_vde_info]{sinesp_vde_info()}} to see when the copy was extracted and which period it
+covers. Later corrections made by the Ministry are only incorporated when
+the package is updated.
+
 \strong{Counting unit.} Each indicator is counted in a different unit and stores
 its count in a different column of the source (\code{total_vitima}, \code{total} or
 \code{total_peso}). The column \code{valor} always holds the count that applies to the
@@ -61,6 +69,14 @@ municipality was not reported. They must be added to the municipal rows
 to obtain the state total.
 }
 
+\strong{Coverage.} Series do not start in the same month in every state and
+some have months without data. When part of the series requested does not
+cover the whole period of the result, the function says so in a message and
+attaches the affected rows of \link{sinesp_vde_cobertura} to the result as the
+attribute \code{"cobertura"}. Where the source had more than one row for the
+same place, month, indicator and breakdown, the rows were added together,
+as instructed by the Ministry.
+
 \strong{Breakdowns.} \code{abrangencia} separates records of the state police forces
 from those of the Federal Police and the Federal Highway Police; \code{arma},
 \code{agente} and \code{faixa_etaria} are filled only for the indicators listed in
@@ -72,5 +88,6 @@ dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
 }
 }
 \seealso{
-\link{sinesp_vde_dicionario}, \link{sinesp_vde_cobertura}
+\code{\link[=sinesp_vde_info]{sinesp_vde_info()}}, \link{sinesp_vde_dicionario},
+\link{sinesp_vde_cobertura}
 }
