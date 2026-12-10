@@ -14,16 +14,20 @@ get_sinesp_vde_data(
 )
 }
 \arguments{
-\item{state}{State to be filtered. Character or vector. Default is "all".}
+\item{state}{State abbreviation(s) to be filtered (e.g., "SP"). Character
+or vector. Default is "all".}
 
 \item{city}{Municipality to be filtered: either names (character; requires
 \code{state}) or IBGE codes (numeric, 7 digits). Default is "all".}
 
 \item{year}{Year(s) of the crime. Integer or vector. Default is "all".}
 
-\item{category}{Crime category. Character or vector. Default is "all".}
+\item{category}{Crime category (see the column \code{categoria} of
+\link{sinesp_vde_dicionario}). Character or vector. Default is "all".}
 
-\item{typology}{Crime typology (e.g., "Furto de veículo"). Character or vector. Default is "all".}
+\item{typology}{Crime typology (e.g., "Furto de veículo"; see the column
+\code{evento} of \link{sinesp_vde_dicionario}). Character or vector. Default is
+"all".}
 
 \item{granularity}{Level of temporal granularity: "month" (default) or "year".
 With "year", the counts are summed within each year and the columns \code{mes}
@@ -81,6 +85,10 @@ as instructed by the Ministry.
 from those of the Federal Police and the Federal Highway Police; \code{arma},
 \code{agente} and \code{faixa_etaria} are filled only for the indicators listed in
 \link{sinesp_vde_dicionario}. Add the rows up when a total is needed.
+
+Names given in \code{state}, \code{city}, \code{category} and \code{typology} are matched
+ignoring case and accents. A value that does not exist in the database is
+an error, so that a typo does not silently return an empty result.
 }
 \examples{
 \donttest{

@@ -11,12 +11,16 @@
 #' covers. Later corrections made by the Ministry are only incorporated when
 #' the package is updated.
 #'
-#' @param state State to be filtered. Character or vector. Default is "all".
+#' @param state State abbreviation(s) to be filtered (e.g., "SP"). Character
+#'   or vector. Default is "all".
 #' @param city Municipality to be filtered: either names (character; requires
 #'   `state`) or IBGE codes (numeric, 7 digits). Default is "all".
 #' @param year Year(s) of the crime. Integer or vector. Default is "all".
-#' @param category Crime category. Character or vector. Default is "all".
-#' @param typology Crime typology (e.g., "Furto de veículo"). Character or vector. Default is "all".
+#' @param category Crime category (see the column `categoria` of
+#'   [sinesp_vde_dicionario]). Character or vector. Default is "all".
+#' @param typology Crime typology (e.g., "Furto de veículo"; see the column
+#'   `evento` of [sinesp_vde_dicionario]). Character or vector. Default is
+#'   "all".
 #' @param granularity Level of temporal granularity: "month" (default) or "year".
 #'   With "year", the counts are summed within each year and the columns `mes`
 #'   and `data` are replaced by `n_meses`, the number of months with data in
@@ -56,6 +60,10 @@
 #' `agente` and `faixa_etaria` are filled only for the indicators listed in
 #' [sinesp_vde_dicionario]. Add the rows up when a total is needed.
 #'
+#' Names given in `state`, `city`, `category` and `typology` are matched
+#' ignoring case and accents. A value that does not exist in the database is
+#' an error, so that a typo does not silently return an empty result.
+#'
 #' @return A data frame with one row per place, indicator, breakdown and month
 #'   (`granularity = "month"`) or year (`granularity = "year"`). Besides the
 #'   columns of the source, it has `cod_ibge` (IBGE municipality code),
@@ -88,14 +96,19 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     stop("To select a city, it is necessary to select a state first.")
   }
 
+  dic <- sinesp_vde_dicionario
+
   if (!identical(state, "all")) {
-    df <- dplyr::filter(df, tolower(uf) %in% tolower(state))
+    state <- match_values(state, unique(df$uf), "state")
+    df <- dplyr::filter(df, uf %in% state)
   }
   if (!identical(category, "all")) {
-    df <- dplyr::filter(df, tolower(categoria) %in% tolower(category))
+    category <- match_values(category, unique(dic$categoria), "category")
+    df <- dplyr::filter(df, categoria %in% category)
   }
   if (!identical(typology, "all")) {
-    df <- dplyr::filter(df, tolower(evento) %in% tolower(typology))
+    typology <- match_values(typology, dic$evento, "typology")
+    df <- dplyr::filter(df, evento %in% typology)
   }
 
   # Séries (UF x indicador x abrangência) pedidas, antes dos filtros de ano e
@@ -106,6 +119,11 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
   )
 
   if (!identical(year, "all")) {
+    anos <- unique(sinesp_vde_data$ano)
+    if (!is.numeric(year) || !all(year %in% anos)) {
+      stop("`year` must be \"all\" or years between ", min(anos), " and ",
+           max(anos), ".", call. = FALSE)
+    }
     df <- dplyr::filter(df, ano %in% year)
   }
   if (!identical(city, "all") && !identical(city, FALSE)) {
@@ -114,7 +132,7 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     if (!identical(typology, "all") || !identical(category, "all")) {
       so_uf <- intersect(
         unique(df$evento),
-        sinesp_vde_dicionario$evento[sinesp_vde_dicionario$nivel_territorial == "uf"]
+        dic$evento[dic$nivel_territorial == "uf"]
       )
       if (length(so_uf) > 0) {
         warning("These indicators are only available as state totals and were ",
@@ -124,9 +142,16 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     }
 
     if (is.numeric(city)) {
+      desconhecidos <- setdiff(city, sinesp_vde_data$cod_ibge)
+      if (length(desconhecidos) > 0) {
+        stop("Unknown IBGE municipality code in `city`: ",
+             toString(desconhecidos), ".", call. = FALSE)
+      }
       df <- dplyr::filter(df, cod_ibge %in% city)
     } else {
-      df <- dplyr::filter(df, tolower(municipio) %in% tolower(city))
+      municipios <- unique(sinesp_vde_data$municipio[sinesp_vde_data$uf %in% state])
+      city <- match_values(city, setdiff(municipios, "N\u00c3O INFORMADO"), "city")
+      df <- dplyr::filter(df, municipio %in% city)
     }
   }
 
@@ -254,4 +279,34 @@ summarise_by_year <- function(df) {
       n_meses = dplyr::n_distinct(mes),
       .groups = "drop"
     )
+}
+
+# Remove acentos e caixa para comparar nomes digitados pelo usuário.
+normalize_text <- function(x) {
+  com <- "\u00e1\u00e0\u00e2\u00e3\u00e4\u00e9\u00e8\u00ea\u00eb\u00ed\u00ec\u00ee\u00ef\u00f3\u00f2\u00f4\u00f5\u00f6\u00fa\u00f9\u00fb\u00fc\u00e7\u00f1"
+  sem <- "aaaaaeeeeiiiiooooouuuucn"
+  x <- chartr(com, sem, tolower(enc2utf8(as.character(x))))
+  gsub("\\s+", " ", trimws(x))
+}
+
+# Converte os valores digitados para a grafia da base, ignorando acentos e
+# caixa. Valores inexistentes geram erro (com sugestão, quando há nome parecido).
+match_values <- function(x, validos, arg) {
+  i <- match(normalize_text(x), normalize_text(validos))
+  if (anyNA(i)) {
+    ruins <- x[is.na(i)]
+    parecidos <- unique(unlist(lapply(ruins, function(r) {
+      validos[agrep(normalize_text(r), normalize_text(validos), max.distance = 0.2)]
+    })))
+    dica <- if (length(parecidos) > 0 && length(parecidos) <= 5) {
+      paste0(" Did you mean: ", toString(parecidos), "?")
+    } else if (length(validos) <= 40) {
+      paste0(" Valid values: ", toString(sort(validos)), ".")
+    } else {
+      ""
+    }
+    stop("Unknown value in `", arg, "`: ", toString(ruins), ".", dica,
+         call. = FALSE)
+  }
+  validos[i]
 }
