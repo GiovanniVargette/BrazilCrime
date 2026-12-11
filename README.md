@@ -55,6 +55,18 @@ info$periodo_fim   # último mês coberto
 info$arquivos      # endereço e hash de cada planilha anual
 ```
 
+### Quando a base é atualizada
+
+- **GitHub:** uma vez por mês.
+- **CRAN:** a cada três meses. A
+  [política do CRAN](https://cran.r-project.org/web/packages/policies.html) pede
+  que os pacotes não sejam atualizados com frequência maior que uma vez a cada
+  um ou dois meses.
+
+Para usar os dados mais recentes, instale a versão do GitHub. Em trabalhos que
+precisam ser reproduzidos, registre a versão do pacote e a data informada por
+`sinesp_vde_info()`.
+
 O script que gera a cópia está em `data-raw/base_sinesp_vde.R`.
 
 ## Uso
