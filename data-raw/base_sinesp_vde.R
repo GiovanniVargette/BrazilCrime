@@ -10,9 +10,12 @@
 #   - data/sinesp_vde_dicionario.rda  dicionário de indicadores
 #   - data/sinesp_vde_cobertura.rda . cobertura por UF e indicador
 #   - data-raw/log_extracao.csv ..... histórico das extrações
+#   - data/sinesp_vde_notas.rda ..... notas metodológicas das UFs (gravadas por
+#                                     data-raw/notas_metodologicas.R)
 #
 # Arquivos de apoio mantidos à mão em data-raw/:
 #   - dicionario_indicadores.csv .... classificação de cada evento
+#   - notas_metodologicas.csv ....... notas dos gestores estaduais
 #   - correcoes_municipios.csv ...... grafias da fonte que diferem do IBGE
 #   - municipios_ibge.csv ........... lista do IBGE (atualize com
 #                                     atualizar_municipios_ibge())
@@ -178,7 +181,8 @@ adicionar_cod_ibge <- function(df) {
 # ---- Linhas repetidas -----------------------------------------------------
 
 # A fonte traz mais de uma linha para algumas combinações de local, mês,
-# indicador e desagregação. A orientação do Ministério é somá-las.
+# indicador e desagregação: no DF, por exemplo, são várias linhas mensais para
+# Brasília. São somadas para dar o total do local.
 somar_ou_na <- function(x) if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
 
 somar_linhas_repetidas <- function(df) {
@@ -308,6 +312,7 @@ if (mudou || identical(Sys.getenv("BRAZILCRIME_FORCAR"), "1")) {
                     internal = TRUE, overwrite = TRUE, compress = "xz")
   usethis::use_data(sinesp_vde_dicionario, sinesp_vde_cobertura,
                     overwrite = TRUE, compress = "xz")
+  source("data-raw/notas_metodologicas.R", encoding = "UTF-8")
   registro <- data.frame(
     extraido_em = as.character(sinesp_vde_meta$extraido_em),
     periodo_fim = format(sinesp_vde_meta$periodo_fim, "%Y-%m"),

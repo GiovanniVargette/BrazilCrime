@@ -30,6 +30,9 @@
 * Novo conjunto de dados `sinesp_vde_cobertura`: primeiro e último mês com dado
   por UF e indicador. A função avisa quando a consulta inclui séries
   incompletas.
+* Novo conjunto de dados `sinesp_vde_notas`: resumo das notas metodológicas de
+  dez estados. A função avisa quando alguma afeta a consulta, sobretudo em
+  períodos indisponíveis que a fonte grava como zero.
 * Nova função `sinesp_vde_info()`: data de extração, período coberto e hash das
   planilhas de origem da cópia da base que acompanha o pacote.
 
@@ -40,7 +43,7 @@
   diferenciar maiúsculas e acentos.
 * Pedir um município para um indicador que só existe por UF gera um aviso.
 * Linhas repetidas da fonte (mesmo local, mês, indicador e desagregação) são
-  somadas, conforme orientação do Ministério da Justiça.
+  somadas.
 * `br_crime_predict()` recusa dados que não formam uma única série regular.
 * A mensagem "Query completed." foi substituída pela data de extração e pelo
   período coberto pela base.

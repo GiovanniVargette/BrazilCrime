@@ -14,10 +14,12 @@ A data frame with one row per state, indicator and \code{abrangencia}:
 \item{primeiro_mes, ultimo_mes}{First and last month with a non-missing
 count (\code{NA} if the series has no data at all).}
 \item{meses_com_dado, meses_sem_dado}{Number of months with and without
-a non-missing count.}
+a non-missing count. A zero counts as data, although some states report
+as unavailable periods that the source records as zero (see
+\link{sinesp_vde_notas}).}
 \item{meses_com_linhas_somadas}{Number of months in which the source had
-more than one row for the same place, indicator and breakdown. Following
-the Ministry's guidance, those rows were added together.}
+more than one row for the same place, indicator and breakdown. Those rows
+were added together.}
 }
 }
 \source{

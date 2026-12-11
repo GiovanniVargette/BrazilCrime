@@ -21,7 +21,9 @@ Além de reunir as planilhas anuais do Ministério em uma única tabela, o pacot
 - informa, em cada linha, se o dado é municipal ou um total estadual;
 - registra a **cobertura** de cada série por UF e avisa quando a consulta inclui
   séries incompletas;
-- soma as linhas repetidas da fonte, conforme orientação do Ministério.
+- reúne as **notas metodológicas** dos estados e avisa quando uma delas afeta a
+  série consultada;
+- soma as linhas repetidas da fonte.
 
 ## Instalação
 
@@ -124,8 +126,12 @@ O pacote não harmoniza a fonte. Antes de comparar estados ou períodos:
   Federal e da Polícia Rodoviária Federal. Filtre ou some conforme a análise.
 - **Desagregações**: `arma`, `agente` e `faixa_etaria` só são preenchidas para
   alguns indicadores, e nesses casos cada mês tem várias linhas.
+- **Zero nem sempre é zero.** Alguns estados declaram indisponíveis períodos que
+  a fonte grava como zero (feminicídio em MT até 2018, por exemplo).
+  `sinesp_vde_notas` lista esses casos e a função avisa quando aparecem.
 - **As definições e a data de contagem variam entre estados** (data do fato ou
-  do registro). Consulte as
+  do registro). `sinesp_vde_notas` resume o que dez estados informam; para os
+  demais não há nota publicada. O texto completo está nas
   [notas metodológicas dos gestores estaduais](https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023)
   na página do Ministério.
 
@@ -146,7 +152,6 @@ br_crime_predict(serie, ts_col = "total_vitima", h = 12)
 ## Próximos passos
 
 - [ ] Incluir dados populacionais por UF e município para o cálculo de taxas;
-- [ ] Reunir as notas metodológicas dos estados em uma tabela por UF e indicador;
 - [ ] Adicionar microdados do SUS com estatísticas sobre violência (agressões).
 
 # Agradecimentos

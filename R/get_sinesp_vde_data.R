@@ -170,6 +170,10 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
   if (nrow(incompletas) > 0) {
     attr(df, "cobertura") <- incompletas
   }
+  notas <- applicable_notes(df, series, year)
+  if (nrow(notas) > 0) {
+    attr(df, "notas") <- notas
+  }
 
   message(
     "SINESP VDE data extracted on ", format(sinesp_vde_meta$extraido_em),
@@ -182,6 +186,21 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
       "cover the whole period requested. See attr(x, \"cobertura\") and ",
       "?sinesp_vde_cobertura."
     )
+  }
+  if (nrow(notas) > 0) {
+    message(
+      nrow(notas), " methodological notes from the states apply to this ",
+      "result. See attr(x, \"notas\") and ?sinesp_vde_notas."
+    )
+    zeros <- unique(paste(notas$uf, notas$evento)[notas$tipo == "indisponivel"])
+    if (length(zeros) > 0) {
+      message(
+        "Some series include periods the state reports as unavailable, which ",
+        "the source may record as zero: ",
+        toString(utils::head(zeros, 5)),
+        if (length(zeros) > 5) paste(" and", length(zeros) - 5, "more"), "."
+      )
+    }
   }
   return(df)
 }
@@ -232,6 +251,30 @@ incomplete_series <- function(df, series, year) {
   cob <- cob[incompleta, , drop = FALSE]
   rownames(cob) <- NULL
   cob
+}
+
+# Notas metodológicas das UFs que valem para as séries e anos da consulta.
+# As notas são dos gestores estaduais: não valem para as polícias federais.
+applicable_notes <- function(df, series, year) {
+  series <- series[series$abrangencia == "Estadual", , drop = FALSE]
+  if (nrow(df) > 0) {
+    series <- series[series$evento %in% unique(df$evento), , drop = FALSE]
+  }
+  notas <- sinesp_vde_notas
+  notas <- notas[paste(notas$uf, notas$evento) %in%
+                   paste(series$uf, series$evento), , drop = FALSE]
+  if (!identical(year, "all")) {
+    ano_inicio <- as.integer(format(notas$inicio, "%Y"))
+    ano_fim <- as.integer(format(notas$fim, "%Y"))
+    ano_inicio[is.na(ano_inicio)] <- -Inf
+    ano_fim[is.na(ano_fim)] <- Inf
+    vale <- vapply(seq_along(ano_fim), function(i) {
+      any(year >= ano_inicio[i] & year <= ano_fim[i])
+    }, logical(1))
+    notas <- notas[vale, , drop = FALSE]
+  }
+  rownames(notas) <- NULL
+  notas
 }
 
 # Colunas de contagem da base do Sinesp VDE

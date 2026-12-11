@@ -46,12 +46,43 @@
 #'   \item{primeiro_mes, ultimo_mes}{First and last month with a non-missing
 #'     count (`NA` if the series has no data at all).}
 #'   \item{meses_com_dado, meses_sem_dado}{Number of months with and without
-#'     a non-missing count.}
+#'     a non-missing count. A zero counts as data, although some states report
+#'     as unavailable periods that the source records as zero (see
+#'     [sinesp_vde_notas]).}
 #'   \item{meses_com_linhas_somadas}{Number of months in which the source had
-#'     more than one row for the same place, indicator and breakdown. Following
-#'     the Ministry's guidance, those rows were added together.}
+#'     more than one row for the same place, indicator and breakdown. Those rows
+#'     were added together.}
 #' }
 #' @source Computed from the SINESP VDE database, Ministry of Justice and
 #'   Public Security.
 #' @seealso [get_sinesp_vde_data()], [sinesp_vde_dicionario]
 "sinesp_vde_cobertura"
+
+#' Methodological notes of the states
+#'
+#' Summary, by state and indicator, of the methodological notes that state
+#' managers send to the Ministry of Justice and Public Security.
+#' [get_sinesp_vde_data()] warns when a note applies to the series requested.
+#'
+#' Only ten states have published notes (AL, AM, BA, CE, ES, MA, MT, RJ, RS and
+#' TO). The absence of a note does not mean that a series is comparable.
+#'
+#' @format A data frame with one row per note, state and indicator:
+#' \describe{
+#'   \item{uf}{State abbreviation.}
+#'   \item{evento}{Indicator.}
+#'   \item{inicio, fim}{First and last month to which the note applies (`NA`
+#'     if it applies from the beginning or up to the end of the series).}
+#'   \item{tipo}{`"indisponivel"` (the state reports no data for the period,
+#'     although the source may record zeros), `"cobertura parcial"` (only part of
+#'     the state or of the records), `"definicao"` (what is counted differs),
+#'     `"data de contagem"` (counted by date of report instead of date of the
+#'     fact) or `"valor atipico"`.}
+#'   \item{nota}{Summary of the note, in Portuguese, written by the package
+#'     authors.}
+#' }
+#' @source Summarised from the notes on the
+#'   [Ministry's page](https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023),
+#'   updated on 2026-12-01.
+#' @seealso [get_sinesp_vde_data()], [sinesp_vde_cobertura]
+"sinesp_vde_notas"
