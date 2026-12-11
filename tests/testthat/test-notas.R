@@ -29,3 +29,15 @@ test_that("notes without dates apply to every year, also by year", {
                  granularity = "year")
   expect_true("data de contagem" %in% attr(df, "notas")$tipo)
 })
+
+test_that("zeros in periods reported as unavailable are NA", {
+  mt <- function(ano) {
+    consulta(state = "MT", typology = "Feminic\u00eddio", year = ano)$valor
+  }
+  expect_true(all(is.na(mt(2016))))
+  expect_false(anyNA(mt(2022)))
+
+  # contagens maiores que zero s\u00e3o mantidas
+  to <- consulta(state = "TO", typology = "Estupro de vulner\u00e1vel", year = 2019)
+  expect_gt(sum(to$valor, na.rm = TRUE), 0)
+})

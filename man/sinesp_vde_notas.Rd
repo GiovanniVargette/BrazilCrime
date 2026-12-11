@@ -12,7 +12,7 @@ A data frame with one row per note, state and indicator:
 \item{inicio, fim}{First and last month to which the note applies (\code{NA}
 if it applies from the beginning or up to the end of the series).}
 \item{tipo}{\code{"indisponivel"} (the state reports no data for the period,
-although the source may record zeros), \code{"cobertura parcial"} (only part of
+zeros recorded by the source are replaced by \code{NA}), \code{"cobertura parcial"} (only part of
 the state or of the records), \code{"definicao"} (what is counted differs),
 \code{"data de contagem"} (counted by date of report instead of date of the
 fact) or \code{"valor atipico"}.}

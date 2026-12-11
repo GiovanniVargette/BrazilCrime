@@ -140,7 +140,8 @@ O pacote não harmoniza a fonte. Antes de comparar estados ou períodos:
   alguns indicadores, e nesses casos cada mês tem várias linhas.
 - **Zero nem sempre é zero.** Alguns estados declaram indisponíveis períodos que
   a fonte grava como zero (feminicídio em MT até 2018, por exemplo).
-  `sinesp_vde_notas` lista esses casos e a função avisa quando aparecem.
+  O pacote troca esses zeros por `NA`, lista os casos em `sinesp_vde_notas` e
+  avisa quando aparecem.
 - **As definições e a data de contagem variam entre estados** (data do fato ou
   do registro). `sinesp_vde_notas` resume o que dez estados informam; para os
   demais não há nota publicada. O texto completo está nas

@@ -46,9 +46,8 @@
 #'   \item{primeiro_mes, ultimo_mes}{First and last month with a non-missing
 #'     count (`NA` if the series has no data at all).}
 #'   \item{meses_com_dado, meses_sem_dado}{Number of months with and without
-#'     a non-missing count. A zero counts as data, although some states report
-#'     as unavailable periods that the source records as zero (see
-#'     [sinesp_vde_notas]).}
+#'     a non-missing count. Zeros that the source records in periods the state
+#'     reports as unavailable count as missing (see [sinesp_vde_notas]).}
 #'   \item{meses_com_linhas_somadas}{Number of months in which the source had
 #'     more than one row for the same place, indicator and breakdown. Those rows
 #'     were added together.}
@@ -74,7 +73,7 @@
 #'   \item{inicio, fim}{First and last month to which the note applies (`NA`
 #'     if it applies from the beginning or up to the end of the series).}
 #'   \item{tipo}{`"indisponivel"` (the state reports no data for the period,
-#'     although the source may record zeros), `"cobertura parcial"` (only part of
+#'     zeros recorded by the source are replaced by `NA`), `"cobertura parcial"` (only part of
 #'     the state or of the records), `"definicao"` (what is counted differs),
 #'     `"data de contagem"` (counted by date of report instead of date of the
 #'     fact) or `"valor atipico"`.}

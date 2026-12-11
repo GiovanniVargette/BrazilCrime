@@ -195,8 +195,8 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     zeros <- unique(paste(notas$uf, notas$evento)[notas$tipo == "indisponivel"])
     if (length(zeros) > 0) {
       message(
-        "Some series include periods the state reports as unavailable, which ",
-        "the source may record as zero: ",
+        "Some series include periods the state reports as unavailable. Zeros ",
+        "recorded by the source in them are shown as NA: ",
         toString(utils::head(zeros, 5)),
         if (length(zeros) > 5) paste(" and", length(zeros) - 5, "more"), "."
       )
