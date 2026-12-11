@@ -8,7 +8,7 @@
 # fim da série. base_sinesp_vde.R também executa este script.
 
 local({
-  notas <- read.csv("data-raw/notas_metodologicas.csv", fileEncoding = "UTF-8",
+  notas <- read.csv("data-raw/notas_metodologicas.csv", encoding = "UTF-8",
                     colClasses = "character", na.strings = "")
   data_mes <- function(x) {
     as.Date(ifelse(is.na(x), NA, paste0(x, "-01")))
@@ -28,7 +28,7 @@ local({
   sinesp_vde_notas <- notas
   dados$sinesp_vde_notas <- notas
   save(list = ls(dados), envir = dados, file = "R/sysdata.rda",
-       compress = "xz", version = 2)
+       compress = "xz", version = 3)
   save(sinesp_vde_notas, file = "data/sinesp_vde_notas.rda",
-       compress = "xz", version = 2)
+       compress = "xz", version = 3)
 })
