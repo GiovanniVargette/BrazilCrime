@@ -67,11 +67,11 @@ get_sinesp_vde_mvi <- function(state = "all", city = "all", year = "all",
   if (!identical(city, "all")) level <- "municipio"
 
   componentes <- c(
-    homicidio_doloso = "Homicídio doloso",
-    feminicidio = "Feminicídio",
-    latrocinio = "Roubo seguido de morte (latrocínio)",
-    lesao_corporal_seguida_de_morte = "Lesão corporal seguida de morte",
-    morte_intervencao_agente = "Morte por intervenção de Agente do Estado"
+    homicidio_doloso = "Homic\u00eddio doloso",
+    feminicidio = "Feminic\u00eddio",
+    latrocinio = "Roubo seguido de morte (latroc\u00ednio)",
+    lesao_corporal_seguida_de_morte = "Les\u00e3o corporal seguida de morte",
+    morte_intervencao_agente = "Morte por interven\u00e7\u00e3o de Agente do Estado"
   )
   if (level == "municipio") componentes <- componentes[-5]
 
@@ -121,7 +121,7 @@ get_sinesp_vde_mvi <- function(state = "all", city = "all", year = "all",
   }
 
   out$indicador <- if (level == "uf") "MVI" else "CVLI"
-  out$unidade <- "vítimas"
+  out$unidade <- "v\u00edtimas"
   out <- out[, c(lugar, intersect(c("ano", "mes", "data"), names(out)),
                  "indicador", "unidade", names(componentes), medidas,
                  intersect("n_meses", names(out)))]
