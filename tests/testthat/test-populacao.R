@@ -66,3 +66,22 @@ test_that("monthly rows use the population of the year", {
   )
   expect_equal(length(unique(df$populacao)), 1)
 })
+
+test_that("rates by sex use the population by sex of DataSUS", {
+  df <- consulta(state = "PE", city = 2611606, typology = "Feminicídio",
+                 year = 2022, granularity = "year", pop_source = "datasus")
+  pop <- BrazilCrime::sinesp_vde_pop
+  mulheres <- pop$populacao_feminina[pop$fonte == "datasus" &
+                                       pop$cod_ibge %in% 2611606 &
+                                       pop$ano == 2022]
+  expect_true(all(df$populacao_feminina == mulheres))
+  expect_equal(df$taxa_feminina_100mil, df$feminino / mulheres * 1e5)
+
+  expect_message(
+    df <- get_sinesp_vde_data(state = "PE", city = 2611606,
+                              typology = "Feminicídio", year = 2022,
+                              granularity = "year", pop_source = "ibge"),
+    "no population by sex"
+  )
+  expect_true(all(is.na(df$taxa_feminina_100mil)))
+})

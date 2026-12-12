@@ -93,7 +93,12 @@ from those of the Federal Police and the Federal Highway Police; \code{arma},
 
 \strong{Population and rates.} With \code{pop_source}, the result gains the columns
 \code{populacao}, \code{pop_ano} and \code{taxa_100mil} (\code{valor} per 100,000 inhabitants),
-using the population in \link{sinesp_vde_pop}:
+using the population in \link{sinesp_vde_pop}. It also gains
+\code{populacao_feminina}, \code{populacao_masculina}, \code{taxa_feminina_100mil}
+(\code{feminino} per 100,000 women) and \code{taxa_masculina_100mil} (\code{masculino}
+per 100,000 men). Only \code{"datasus"} has population by sex, and only victim
+indicators have the columns \code{feminino} and \code{masculino}; otherwise these
+rates are \code{NA}.
 \itemize{
 \item \code{"datasus"} (recommended for time series): estimates revised by the
 Ministry of Health (Ripsa) after the 2022 Census, consistent with the
@@ -131,7 +136,8 @@ an error, so that a typo does not silently return an empty result.
 \donttest{
 dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
 
-# homicide rates per 100,000 inhabitants in Recife
+# homicide rates per 100,000 inhabitants (and per 100,000 women and men)
+# in Recife
 recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
                               typology = "Homic\u00eddio doloso",
                               granularity = "year", pop_source = "datasus")

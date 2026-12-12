@@ -3,7 +3,7 @@
 # Uso (a partir da raiz do pacote):
 #   Rscript data-raw/populacao.R
 #
-# Fontes (só totais por ano; sexo e idade são descartados):
+# Fontes (totais por ano; na fonte "datasus", também por sexo):
 #   - "datasus": estimativas revisadas pela Ripsa e publicadas pelo Ministério da
 #     Saúde, por município, de 2000 a 2024, compatíveis com o Censo 2022 e com as
 #     Projeções da População do IBGE (revisão 2024). O arquivo de 2025 do mesmo
@@ -19,8 +19,7 @@
 #
 # Os arquivos baixados ficam em data-raw/raw-populacao/ (ignorado pelo git).
 # Atualize uma vez por ano, quando sair uma nova estimativa: acrescente o ano
-# em `anos_datasus` ou `anos_ibge` e rode o script. base_sinesp_vde.R também
-# executa este script, usando os arquivos já baixados.
+# em `anos_datasus` ou `anos_ibge` e rode o script.
 
 local({
   options(timeout = 600)
@@ -49,10 +48,13 @@ local({
     d <- foreign::read.dbf(dbf, as.is = TRUE)
     unlink(dbf)
     names(d) <- tolower(names(d))
-    stopifnot(all(d$ano == ano))
-    tot <- tapply(as.numeric(d$pop), d$cod_mun, sum)
-    data.frame(cod_ibge = as.integer(names(tot)), ano = as.integer(ano),
-               populacao = as.integer(tot))
+    stopifnot(all(d$ano == ano), all(d$sexo %in% c("1", "2")))
+    # sexo: 1 = masculino, 2 = feminino
+    tot <- tapply(as.numeric(d$pop), list(d$cod_mun, d$sexo), sum)
+    data.frame(cod_ibge = as.integer(rownames(tot)), ano = as.integer(ano),
+               populacao = as.integer(tot[, "1"] + tot[, "2"]),
+               populacao_masculina = as.integer(tot[, "1"]),
+               populacao_feminina = as.integer(tot[, "2"]))
   }
   datasus <- do.call(rbind, lapply(anos_datasus, ler_datasus))
 
@@ -91,18 +93,26 @@ local({
   )
   uf_de <- function(codigo) unname(siglas[substr(codigo, 1, 2)])
 
+  por_sexo <- function(d, coluna) {
+    if (coluna %in% names(d)) d[[coluna]] else NA_integer_
+  }
   municipios <- function(d, fonte) {
     data.frame(fonte = fonte, nivel = "municipio", uf = uf_de(d$cod_ibge),
-               cod_ibge = d$cod_ibge, ano = d$ano, populacao = d$populacao)
+               cod_ibge = d$cod_ibge, ano = d$ano, populacao = d$populacao,
+               populacao_masculina = por_sexo(d, "populacao_masculina"),
+               populacao_feminina = por_sexo(d, "populacao_feminina"))
   }
   ufs <- function(d, fonte) {
     data.frame(fonte = fonte, nivel = "uf", uf = uf_de(d$codigo),
-               cod_ibge = NA_integer_, ano = d$ano, populacao = d$populacao)
+               cod_ibge = NA_integer_, ano = d$ano, populacao = d$populacao,
+               populacao_masculina = por_sexo(d, "populacao_masculina"),
+               populacao_feminina = por_sexo(d, "populacao_feminina"))
   }
 
-  datasus_uf <- aggregate(populacao ~ cod_ibge + ano,
-                          transform(datasus, cod_ibge = cod_ibge %/% 100000),
-                          sum)
+  datasus_uf <- aggregate(
+    cbind(populacao, populacao_masculina, populacao_feminina) ~ cod_ibge + ano,
+    transform(datasus, cod_ibge = cod_ibge %/% 100000), sum
+  )
   names(datasus_uf)[1] <- "codigo"
 
   pop <- rbind(
@@ -124,6 +134,9 @@ local({
     !anyNA(pop$uf),
     !anyDuplicated(pop[c("fonte", "nivel", "uf", "cod_ibge", "ano")]),
     all(pop$populacao > 0),
+    with(pop[pop$fonte == "datasus", ],
+         all(populacao == populacao_masculina + populacao_feminina)),
+    all(is.na(pop$populacao_feminina[pop$fonte == "ibge"])),
     length(unique(pop$uf)) == 27,
     length(sem_pop) == 0
   )
@@ -135,10 +148,9 @@ local({
   stopifnot(nrow(confere) == nrow(soma),
             all(abs(confere$populacao.x / confere$populacao.y - 1) < 0.001))
 
+  # Só em data/: as funções leem BrazilCrime::sinesp_vde_pop, sem cópia
+  # interna, para não aumentar o tamanho do pacote.
   sinesp_vde_pop <- dplyr::as_tibble(pop)
-  dados$sinesp_vde_pop <- sinesp_vde_pop
-  save(list = ls(dados), envir = dados, file = "R/sysdata.rda",
-       compress = "xz", version = 3)
   save(sinesp_vde_pop, file = "data/sinesp_vde_pop.rda",
        compress = "xz", version = 3)
   message("Tabela de população gravada: ", nrow(sinesp_vde_pop), " linhas.")

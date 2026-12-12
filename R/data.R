@@ -121,6 +121,8 @@
 #'   \item{ano}{Year (from 2015).}
 #'   \item{populacao}{Resident population on July 1 (Census: reference date
 #'     of the Census, August 1, 2022).}
+#'   \item{populacao_masculina, populacao_feminina}{Population by sex
+#'     (`"datasus"` only; `NA` in `"ibge"`).}
 #' }
 #' @source Ministry of Health, DataSUS, "Estudo de estimativas populacionais
 #'   para os municípios brasileiros, desagregadas por sexo e idade, 2000-2024"

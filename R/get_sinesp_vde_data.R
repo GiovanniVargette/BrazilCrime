@@ -65,7 +65,12 @@
 #'
 #' **Population and rates.** With `pop_source`, the result gains the columns
 #' `populacao`, `pop_ano` and `taxa_100mil` (`valor` per 100,000 inhabitants),
-#' using the population in [sinesp_vde_pop]:
+#' using the population in [sinesp_vde_pop]. It also gains
+#' `populacao_feminina`, `populacao_masculina`, `taxa_feminina_100mil`
+#' (`feminino` per 100,000 women) and `taxa_masculina_100mil` (`masculino`
+#' per 100,000 men). Only `"datasus"` has population by sex, and only victim
+#' indicators have the columns `feminino` and `masculino`; otherwise these
+#' rates are `NA`.
 #' \itemize{
 #'   \item `"datasus"` (recommended for time series): estimates revised by the
 #'     Ministry of Health (Ripsa) after the 2022 Census, consistent with the
@@ -111,7 +116,8 @@
 #' \donttest{
 #' dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
 #'
-#' # homicide rates per 100,000 inhabitants in Recife
+#' # homicide rates per 100,000 inhabitants (and per 100,000 women and men)
+#' # in Recife
 #' recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
 #'                               typology = "Homic\u00eddio doloso",
 #'                               granularity = "year", pop_source = "datasus")
@@ -260,6 +266,7 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
                ") use the latest earlier year (see `pop_ano`).")
       },
       if (granularity == "month") " Monthly rates are not annualized.",
+      if (pop_source == "ibge") " IBGE has no population by sex: rates by sex are NA.",
       " See ?sinesp_vde_pop."
     )
   }
@@ -343,7 +350,8 @@ applicable_notes <- function(df, series, year) {
 # de município não informado ficam sem população. Anos sem população na fonte
 # usam o ano anterior mais recente, registrado em `pop_ano`.
 add_population <- function(df, fonte) {
-  pop <- sinesp_vde_pop[sinesp_vde_pop$fonte == fonte, , drop = FALSE]
+  pop <- BrazilCrime::sinesp_vde_pop
+  pop <- pop[pop$fonte == fonte, , drop = FALSE]
   municipal <- df$nivel_territorial == "municipio"
   chave_pop <- ifelse(pop$nivel == "municipio", pop$cod_ibge, pop$uf)
   chave_df <- ifelse(municipal, df$cod_ibge, df$uf)
@@ -361,6 +369,12 @@ add_population <- function(df, fonte) {
   k <- match(paste(chave_df, df$pop_ano), paste(chave_pop, pop$ano))
   df$populacao <- pop$populacao[k]
   df$taxa_100mil <- df$valor / df$populacao * 1e5
+  # Taxas por sexo: só a fonte "datasus" traz população por sexo, e só os
+  # indicadores de vítimas têm as colunas feminino e masculino.
+  df$populacao_feminina <- pop$populacao_feminina[k]
+  df$populacao_masculina <- pop$populacao_masculina[k]
+  df$taxa_feminina_100mil <- df$feminino / df$populacao_feminina * 1e5
+  df$taxa_masculina_100mil <- df$masculino / df$populacao_masculina * 1e5
   attr(df, "pop_fonte") <- fonte
   df
 }

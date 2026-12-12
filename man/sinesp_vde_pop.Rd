@@ -14,6 +14,8 @@ A data frame with one row per source, place and year:
 \item{ano}{Year (from 2015).}
 \item{populacao}{Resident population on July 1 (Census: reference date
 of the Census, August 1, 2022).}
+\item{populacao_masculina, populacao_feminina}{Population by sex
+(\code{"datasus"} only; \code{NA} in \code{"ibge"}).}
 }
 }
 \source{
