@@ -33,6 +33,10 @@
 * Novo conjunto de dados `sinesp_vde_notas`: resumo das notas metodológicas de
   dez estados. A função avisa quando alguma afeta a consulta, sobretudo em
   períodos indisponíveis.
+* Novo argumento `pop_source` em `get_sinesp_vde_data()`: acrescenta
+  população e taxa por 100 mil habitantes, com população do DataSUS/Ripsa
+  (`"datasus"`) ou do IBGE (`"ibge"`). As populações ficam no novo conjunto de
+  dados `sinesp_vde_pop`.
 * Nova função `sinesp_vde_info()`: data de extração, período coberto e hash das
   planilhas de origem da cópia da base que acompanha o pacote.
 

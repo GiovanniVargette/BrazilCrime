@@ -126,6 +126,43 @@ estadual de indicador sem desagregação municipal) ou
 `"municipio nao informado"` (registros de indicador municipal sem município
 identificado, que precisam ser somados para obter o total do estado).
 
+### Taxas por 100 mil habitantes
+
+O argumento `pop_source` acrescenta as colunas `populacao`, `pop_ano` e
+`taxa_100mil`:
+
+```r
+recife <- get_sinesp_vde_data(
+  state = "PE", city = "Recife", typology = "Homicídio doloso",
+  granularity = "year", pop_source = "datasus"
+)
+```
+
+Há duas fontes de população, guardadas em `sinesp_vde_pop`:
+
+- `"datasus"` (recomendada para séries): estimativas municipais revisadas pelo
+  Ministério da Saúde (Ripsa) depois do Censo 2022, compatíveis com as projeções
+  do IBGE. A série não tem quebra em 2022.
+- `"ibge"`: estimativas oficiais do IBGE (as enviadas ao TCU) e a contagem do
+  Censo em 2022. O total do país cai de 213,3 milhões em 2021 para 203,1 milhões
+  em 2022, quando o Censo substituiu as estimativas, e não há estimativa de
+  2023.
+
+Regras da junção:
+
+- linhas municipais usam a população do município (pelo `cod_ibge`); linhas de
+  UF e das polícias federais usam a da UF;
+- linhas de município não informado ficam sem população (`NA`);
+- cada ano usa a população do próprio ano; se a fonte não tem esse ano (2023 no
+  IBGE, o ano mais recente no DataSUS), usa o ano anterior mais recente,
+  indicado em `pop_ano`;
+- dados mensais usam a população do ano, então a taxa mensal não é anualizada;
+- a taxa herda a unidade do indicador (vítimas, ocorrências, kg...).
+
+Para a taxa de um estado a partir de indicadores municipais, some todas as
+linhas do estado, inclusive as de município não informado, e divida pela
+população da UF em `sinesp_vde_pop`.
+
 ## Cuidados de uso
 
 O pacote não harmoniza a fonte. Antes de comparar estados ou períodos:
@@ -164,7 +201,6 @@ br_crime_predict(serie, ts_col = "total_vitima", h = 12)
 
 ## Próximos passos
 
-- [ ] Incluir dados populacionais por UF e município para o cálculo de taxas;
 - [ ] Adicionar microdados do SUS com estatísticas sobre violência (agressões).
 
 # Agradecimentos
