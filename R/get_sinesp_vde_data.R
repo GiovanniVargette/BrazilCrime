@@ -25,6 +25,9 @@
 #'   With "year", the counts are summed within each year and the columns `mes`
 #'   and `data` are replaced by `n_meses`, the number of months with data in
 #'   that year (a value below 12 means the year is incomplete).
+#' @param pop_source Population used to compute rates: `NULL` (default, no
+#'   rates), `"datasus"` or `"ibge"`. See the section *Population and rates*
+#'   and [sinesp_vde_pop].
 #'
 #' @details
 #' **Counting unit.** Each indicator is counted in a different unit and stores
@@ -60,6 +63,38 @@
 #' `agente` and `faixa_etaria` are filled only for the indicators listed in
 #' [sinesp_vde_dicionario]. Add the rows up when a total is needed.
 #'
+#' **Population and rates.** With `pop_source`, the result gains the columns
+#' `populacao`, `pop_ano` and `taxa_100mil` (`valor` per 100,000 inhabitants),
+#' using the population in [sinesp_vde_pop]:
+#' \itemize{
+#'   \item `"datasus"` (recommended for time series): estimates revised by the
+#'     Ministry of Health (Ripsa) after the 2022 Census, consistent with the
+#'     IBGE population projections, so the series has no break in 2022;
+#'   \item `"ibge"`: official IBGE estimates and the 2022 Census count. The
+#'     series drops between 2021 and 2022, when the estimates were replaced by
+#'     the Census, and IBGE published no estimate for 2023.
+#' }
+#' The rules for joining population and counts are:
+#' \itemize{
+#'   \item municipal rows use the population of the municipality (matched by
+#'     `cod_ibge`); state rows (`nivel_territorial == "uf"`) and rows of the
+#'     Federal Police and Federal Highway Police use the population of the
+#'     state;
+#'   \item rows with `nivel_territorial == "municipio nao informado"` have no
+#'     population and get `NA`;
+#'   \item each year uses the population of that year. When the source has no
+#'     figure for it (2023 in `"ibge"`, the most recent year in `"datasus"`),
+#'     the latest earlier year is used and recorded in `pop_ano`;
+#'   \item monthly rows use the population of the year, so monthly rates are
+#'     not annualized: multiply by 12 or use `granularity = "year"`;
+#'   \item the rate keeps the counting unit of the indicator (victims,
+#'     occurrences, kg...; see `unidade`).
+#' }
+#' To compute the rate of a state from municipal indicators, add up all its
+#' rows (including those of unknown municipality) and divide by the population
+#' of the state in [sinesp_vde_pop], not by the sum of the municipalities
+#' present in the result.
+#'
 #' Names given in `state`, `city`, `category` and `typology` are matched
 #' ignoring case and accents. A value that does not exist in the database is
 #' an error, so that a typo does not silently return an empty result.
@@ -70,19 +105,28 @@
 #'   `categoria`, `unidade`, `valor` and `nivel_territorial`.
 #'
 #' @seealso [sinesp_vde_info()], [sinesp_vde_dicionario],
-#'   [sinesp_vde_cobertura]
+#'   [sinesp_vde_cobertura], [sinesp_vde_pop]
 #'
 #' @examples
 #' \donttest{
 #' dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+#'
+#' # homicide rates per 100,000 inhabitants in Recife
+#' recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
+#'                               typology = "Homic\u00eddio doloso",
+#'                               granularity = "year", pop_source = "datasus")
 #' }
 #' @export
 get_sinesp_vde_data <- function(state = 'all', city = "all",
                                 year = 'all', category = "all",
-                                typology = 'all', granularity = 'month') {
+                                typology = 'all', granularity = 'month',
+                                pop_source = NULL) {
 
   uf <- municipio <- ano <- mes <- categoria <- evento <- cod_ibge <- NULL
   granularity <- match.arg(granularity, c("month", "year"))
+  if (!is.null(pop_source)) {
+    pop_source <- match.arg(pop_source, c("datasus", "ibge"))
+  }
   df <- sinesp_vde_data
 
   # A categoria vem do dicionário de indicadores, que cobre todos os eventos
@@ -166,6 +210,10 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     df$data <- month_start(df$ano, df$mes)
   }
 
+  if (!is.null(pop_source)) {
+    df <- add_population(df, pop_source)
+  }
+
   incompletas <- incomplete_series(df, series, year)
   if (nrow(incompletas) > 0) {
     attr(df, "cobertura") <- incompletas
@@ -201,6 +249,19 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
         if (length(zeros) > 5) paste(" and", length(zeros) - 5, "more"), "."
       )
     }
+  }
+  if (!is.null(pop_source)) {
+    trocados <- unique(df$ano[!is.na(df$pop_ano) & df$pop_ano != df$ano])
+    message(
+      "Rates per 100,000 inhabitants use population from ",
+      c(datasus = "DataSUS/Ripsa", ibge = "IBGE")[[pop_source]], ".",
+      if (length(trocados) > 0) {
+        paste0(" Years without a population figure (", toString(sort(trocados)),
+               ") use the latest earlier year (see `pop_ano`).")
+      },
+      if (granularity == "month") " Monthly rates are not annualized.",
+      " See ?sinesp_vde_pop."
+    )
   }
   return(df)
 }
@@ -275,6 +336,33 @@ applicable_notes <- function(df, series, year) {
   }
   rownames(notas) <- NULL
   notas
+}
+
+# Acrescenta população e taxa por 100 mil habitantes. Linhas municipais usam a
+# população do município; as demais (UF e polícias federais), a da UF; linhas
+# de município não informado ficam sem população. Anos sem população na fonte
+# usam o ano anterior mais recente, registrado em `pop_ano`.
+add_population <- function(df, fonte) {
+  pop <- sinesp_vde_pop[sinesp_vde_pop$fonte == fonte, , drop = FALSE]
+  municipal <- df$nivel_territorial == "municipio"
+  chave_pop <- ifelse(pop$nivel == "municipio", pop$cod_ibge, pop$uf)
+  chave_df <- ifelse(municipal, df$cod_ibge, df$uf)
+  chave_df[df$nivel_territorial == "municipio nao informado"] <- NA
+
+  # Para cada ano da consulta, o ano de população usado em cada lugar: o mesmo
+  # ano ou, se faltar, o anterior mais recente.
+  df$pop_ano <- NA_integer_
+  for (a in unique(as.integer(df$ano))) {
+    disponivel <- pop$ano <= a
+    ultimo <- tapply(pop$ano[disponivel], chave_pop[disponivel], max)
+    linhas <- as.integer(df$ano) == a
+    df$pop_ano[linhas] <- as.integer(ultimo[as.character(chave_df[linhas])])
+  }
+  k <- match(paste(chave_df, df$pop_ano), paste(chave_pop, pop$ano))
+  df$populacao <- pop$populacao[k]
+  df$taxa_100mil <- df$valor / df$populacao * 1e5
+  attr(df, "pop_fonte") <- fonte
+  df
 }
 
 # Colunas de contagem da base do Sinesp VDE

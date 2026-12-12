@@ -10,7 +10,8 @@ get_sinesp_vde_data(
   year = "all",
   category = "all",
   typology = "all",
-  granularity = "month"
+  granularity = "month",
+  pop_source = NULL
 )
 }
 \arguments{
@@ -33,6 +34,10 @@ or vector. Default is "all".}
 With "year", the counts are summed within each year and the columns \code{mes}
 and \code{data} are replaced by \code{n_meses}, the number of months with data in
 that year (a value below 12 means the year is incomplete).}
+
+\item{pop_source}{Population used to compute rates: \code{NULL} (default, no
+rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and rates}
+and \link{sinesp_vde_pop}.}
 }
 \value{
 A data frame with one row per place, indicator, breakdown and month
@@ -86,6 +91,38 @@ from those of the Federal Police and the Federal Highway Police; \code{arma},
 \code{agente} and \code{faixa_etaria} are filled only for the indicators listed in
 \link{sinesp_vde_dicionario}. Add the rows up when a total is needed.
 
+\strong{Population and rates.} With \code{pop_source}, the result gains the columns
+\code{populacao}, \code{pop_ano} and \code{taxa_100mil} (\code{valor} per 100,000 inhabitants),
+using the population in \link{sinesp_vde_pop}:
+\itemize{
+\item \code{"datasus"} (recommended for time series): estimates revised by the
+Ministry of Health (Ripsa) after the 2022 Census, consistent with the
+IBGE population projections, so the series has no break in 2022;
+\item \code{"ibge"}: official IBGE estimates and the 2022 Census count. The
+series drops between 2021 and 2022, when the estimates were replaced by
+the Census, and IBGE published no estimate for 2023.
+}
+The rules for joining population and counts are:
+\itemize{
+\item municipal rows use the population of the municipality (matched by
+\code{cod_ibge}); state rows (\code{nivel_territorial == "uf"}) and rows of the
+Federal Police and Federal Highway Police use the population of the
+state;
+\item rows with \code{nivel_territorial == "municipio nao informado"} have no
+population and get \code{NA};
+\item each year uses the population of that year. When the source has no
+figure for it (2023 in \code{"ibge"}, the most recent year in \code{"datasus"}),
+the latest earlier year is used and recorded in \code{pop_ano};
+\item monthly rows use the population of the year, so monthly rates are
+not annualized: multiply by 12 or use \code{granularity = "year"};
+\item the rate keeps the counting unit of the indicator (victims,
+occurrences, kg...; see \code{unidade}).
+}
+To compute the rate of a state from municipal indicators, add up all its
+rows (including those of unknown municipality) and divide by the population
+of the state in \link{sinesp_vde_pop}, not by the sum of the municipalities
+present in the result.
+
 Names given in \code{state}, \code{city}, \code{category} and \code{typology} are matched
 ignoring case and accents. A value that does not exist in the database is
 an error, so that a typo does not silently return an empty result.
@@ -93,9 +130,14 @@ an error, so that a typo does not silently return an empty result.
 \examples{
 \donttest{
 dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+
+# homicide rates per 100,000 inhabitants in Recife
+recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
+                              typology = "Homic\u00eddio doloso",
+                              granularity = "year", pop_source = "datasus")
 }
 }
 \seealso{
 \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}, \link{sinesp_vde_dicionario},
-\link{sinesp_vde_cobertura}
+\link{sinesp_vde_cobertura}, \link{sinesp_vde_pop}
 }
