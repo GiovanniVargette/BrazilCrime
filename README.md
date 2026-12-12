@@ -159,9 +159,31 @@ Regras da junção:
 - dados mensais usam a população do ano, então a taxa mensal não é anualizada;
 - a taxa herda a unidade do indicador (vítimas, ocorrências, kg...).
 
+Com `"datasus"`, que traz população por sexo, o resultado também tem
+`taxa_feminina_100mil` e `taxa_masculina_100mil` (vítimas por 100 mil mulheres
+e por 100 mil homens), úteis para feminicídio, por exemplo. O IBGE não publica
+estimativas municipais por sexo, e essas colunas ficam `NA`.
+
 Para a taxa de um estado a partir de indicadores municipais, some todas as
 linhas do estado, inclusive as de município não informado, e divida pela
 população da UF em `sinesp_vde_pop`.
+
+### Mortes violentas intencionais
+
+`get_sinesp_vde_mvi()` soma os indicadores que compõem as mortes violentas
+intencionais (MVI), como no Anuário Brasileiro de Segurança Pública: homicídio
+doloso, feminicídio, latrocínio, lesão corporal seguida de morte e morte por
+intervenção de agente do Estado, com registros das polícias estaduais.
+
+```r
+mvi <- get_sinesp_vde_mvi(year = 2023, pop_source = "datasus")
+cvli_pe <- get_sinesp_vde_mvi(state = "PE", level = "municipio", year = 2023)
+```
+
+As mortes por intervenção de agente do Estado só existem por UF; por
+município, a função devolve o CVLI (a mesma soma, sem elas). Um mês em que
+algum componente não tem dado fica sem total, e na agregação anual `n_meses`
+conta os meses somados.
 
 ## Cuidados de uso
 
