@@ -257,20 +257,25 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     }
   }
   if (!is.null(pop_source)) {
-    trocados <- unique(df$ano[!is.na(df$pop_ano) & df$pop_ano != df$ano])
-    message(
-      "Rates per 100,000 inhabitants use population from ",
-      c(datasus = "DataSUS/Ripsa", ibge = "IBGE")[[pop_source]], ".",
-      if (length(trocados) > 0) {
-        paste0(" Years without a population figure (", toString(sort(trocados)),
-               ") use the latest earlier year (see `pop_ano`).")
-      },
-      if (granularity == "month") " Monthly rates are not annualized.",
-      if (pop_source == "ibge") " IBGE has no population by sex: rates by sex are NA.",
-      " See ?sinesp_vde_pop."
-    )
+    population_message(df, pop_source, granularity)
   }
   return(df)
+}
+
+# Mensagem sobre a fonte de população e os anos substituídos
+population_message <- function(df, pop_source, granularity) {
+  trocados <- unique(df$ano[!is.na(df$pop_ano) & df$pop_ano != df$ano])
+  message(
+    "Rates per 100,000 inhabitants use population from ",
+    c(datasus = "DataSUS/Ripsa", ibge = "IBGE")[[pop_source]], ".",
+    if (length(trocados) > 0) {
+      paste0(" Years without a population figure (", toString(sort(trocados)),
+             ") use the latest earlier year (see `pop_ano`).")
+    },
+    if (granularity == "month") " Monthly rates are not annualized.",
+    if (pop_source == "ibge") " IBGE has no population by sex: rates by sex are NA.",
+    " See ?sinesp_vde_pop."
+  )
 }
 
 #' Information about the copy of the SINESP VDE database in the package
@@ -373,8 +378,8 @@ add_population <- function(df, fonte) {
   # indicadores de vítimas têm as colunas feminino e masculino.
   df$populacao_feminina <- pop$populacao_feminina[k]
   df$populacao_masculina <- pop$populacao_masculina[k]
-  df$taxa_feminina_100mil <- df$feminino / df$populacao_feminina * 1e5
-  df$taxa_masculina_100mil <- df$masculino / df$populacao_masculina * 1e5
+  df$taxa_feminina_100mil <- as.numeric(df$feminino) / df$populacao_feminina * 1e5
+  df$taxa_masculina_100mil <- as.numeric(df$masculino) / df$populacao_masculina * 1e5
   attr(df, "pop_fonte") <- fonte
   df
 }
