@@ -10,7 +10,8 @@ get_sinesp_vde_mvi(
   year = "all",
   level = "uf",
   granularity = "year",
-  pop_source = NULL
+  pop_source = NULL,
+  data_version = "latest"
 )
 }
 \arguments{
@@ -30,9 +31,14 @@ municipalities (CVLI). Selecting \code{city} implies \code{"municipio"}.}
 \item{pop_source}{Population used to compute rates: \code{NULL} (default, no
 rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and rates}
 and \link{sinesp_vde_pop}.}
+
+\item{data_version}{Copy of the database: \code{"latest"} (default), a version
+such as \code{"dados-2026-12-10"}, or \code{"amostra"} for the sample bundled with
+the package.}
 }
 \value{
-A data frame with one row per place and year (or month), with the
+\code{NULL} if the database cannot be obtained. Otherwise, a data frame
+with one row per place and year (or month), with the
 victims of each component (\code{homicidio_doloso}, \code{feminicidio},
 \code{latrocinio}, \code{lesao_corporal_seguida_de_morte} and, by state,
 \code{morte_intervencao_agente}), the total in \code{valor}, the total of female and
@@ -74,13 +80,19 @@ those years, so the MVI is \code{NA} there; the homicide column alone already
 includes them.
 }
 \examples{
-\donttest{
-# MVI per 100,000 inhabitants by state
-mvi <- get_sinesp_vde_mvi(year = 2023, pop_source = "datasus")
+# sample bundled with the package (Acre), works offline
+get_sinesp_vde_mvi(year = 2023, pop_source = "datasus",
+                   data_version = "amostra")
 
-# CVLI in the municipalities of Pernambuco
-cvli_pe <- get_sinesp_vde_mvi(state = "PE", level = "municipio",
-                              year = 2023, pop_source = "datasus")
+\donttest{
+if (interactive()) {
+  # MVI per 100,000 inhabitants by state
+  mvi <- get_sinesp_vde_mvi(year = 2023, pop_source = "datasus")
+
+  # CVLI in the municipalities of Pernambuco
+  cvli_pe <- get_sinesp_vde_mvi(state = "PE", level = "municipio",
+                                year = 2023, pop_source = "datasus")
+}
 }
 }
 \seealso{

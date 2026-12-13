@@ -3,6 +3,7 @@
 export(br_crime_predict)
 export(get_sinesp_vde_data)
 export(get_sinesp_vde_mvi)
+export(sinesp_vde_cache)
 export(sinesp_vde_info)
 importFrom(stats,
   setNames,

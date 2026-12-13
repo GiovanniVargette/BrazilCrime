@@ -1,3 +1,5 @@
+skip_sem_base()
+
 test_that("get_sinesp_vde_data returns a data frame", {
   result <- get_sinesp_vde_data()
   expect_s3_class(result, "data.frame")

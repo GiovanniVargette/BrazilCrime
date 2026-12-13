@@ -1,3 +1,5 @@
+skip_sem_base()
+
 mvi <- function(...) suppressMessages(get_sinesp_vde_mvi(...))
 
 test_that("MVI adds up the five components of the state police", {

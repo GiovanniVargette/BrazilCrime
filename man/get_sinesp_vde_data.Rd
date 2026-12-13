@@ -11,7 +11,8 @@ get_sinesp_vde_data(
   category = "all",
   typology = "all",
   granularity = "month",
-  pop_source = NULL
+  pop_source = NULL,
+  data_version = "latest"
 )
 }
 \arguments{
@@ -38,9 +39,14 @@ that year (a value below 12 means the year is incomplete).}
 \item{pop_source}{Population used to compute rates: \code{NULL} (default, no
 rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and rates}
 and \link{sinesp_vde_pop}.}
+
+\item{data_version}{Copy of the database: \code{"latest"} (default), a version
+such as \code{"dados-2026-12-10"}, or \code{"amostra"} for the sample bundled with
+the package.}
 }
 \value{
-A data frame with one row per place, indicator, breakdown and month
+\code{NULL} if the database cannot be obtained. Otherwise, a data frame
+with one row per place, indicator, breakdown and month
 (\code{granularity = "month"}) or year (\code{granularity = "year"}). Besides the
 columns of the source, it has \code{cod_ibge} (IBGE municipality code),
 \code{categoria}, \code{unidade}, \code{valor} and \code{nivel_territorial}.
@@ -52,11 +58,22 @@ municipality. It supports filtering by state, city, year, crime category
 and typology.
 }
 \details{
-The function does not query the Ministry's website: it reads a copy of the
-database that is shipped with the package and updated at each release. Use
-\code{\link[=sinesp_vde_info]{sinesp_vde_info()}} to see when the copy was extracted and which period it
-covers. Later corrections made by the Ministry are only incorporated when
-the package is updated.
+The function does not query the Ministry's website: it reads a dated copy
+of the database, extracted every month and published as a release of the
+package repository on GitHub. The copy is downloaded the first time it is
+used (about 4 MB for all years; only the years requested are downloaded) and
+kept in a cache folder (see \code{\link[=sinesp_vde_cache]{sinesp_vde_cache()}}). Use \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}
+to see when the copy was extracted and which period it covers.
+
+\strong{Reproducibility.} \code{data_version = "latest"} uses the most recent copy. To
+get the same results later, record the version reported in the message (or
+by \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}) and pass it in \code{data_version}, e.g.
+\code{data_version = "dados-2026-12-10"}: every copy stays available.
+
+Without internet access, the function uses the most recent copy already
+downloaded; if there is none, it returns \code{NULL} with a message.
+\code{data_version = "amostra"} uses a small sample bundled with the package
+(the state of Acre, all years), which works offline.
 
 \strong{Counting unit.} Each indicator is counted in a different unit and stores
 its count in a different column of the source (\code{total_vitima}, \code{total} or
@@ -81,8 +98,8 @@ to obtain the state total.
 \strong{Coverage.} Series do not start in the same month in every state and
 some have months without data. When part of the series requested does not
 cover the whole period of the result, the function says so in a message and
-attaches the affected rows of \link{sinesp_vde_cobertura} to the result as the
-attribute \code{"cobertura"}. Where the source had more than one row for the
+attaches the affected rows of the coverage table (\code{sinesp_vde_info()$cobertura})
+to the result as the attribute \code{"cobertura"}. Where the source had more than one row for the
 same place, month, indicator and breakdown, the rows were added together,
 as instructed by the Ministry.
 
@@ -133,17 +150,24 @@ ignoring case and accents. A value that does not exist in the database is
 an error, so that a typo does not silently return an empty result.
 }
 \examples{
-\donttest{
-dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+# sample bundled with the package (Acre), works offline
+ac <- get_sinesp_vde_data(state = "AC", year = 2022,
+                          granularity = "year", data_version = "amostra")
 
-# homicide rates per 100,000 inhabitants (and per 100,000 women and men)
-# in Recife
-recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
-                              typology = "Homic\u00eddio doloso",
-                              granularity = "year", pop_source = "datasus")
+\donttest{
+# full database, downloaded on first use
+if (interactive()) {
+  sp <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+
+  # homicide rates per 100,000 inhabitants (and per 100,000 women and men)
+  # in Recife
+  recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
+                                typology = "Homic\u00eddio doloso",
+                                granularity = "year", pop_source = "datasus")
+}
 }
 }
 \seealso{
-\code{\link[=sinesp_vde_info]{sinesp_vde_info()}}, \link{sinesp_vde_dicionario},
-\link{sinesp_vde_cobertura}, \link{sinesp_vde_pop}
+\code{\link[=sinesp_vde_info]{sinesp_vde_info()}}, \code{\link[=sinesp_vde_cache]{sinesp_vde_cache()}},
+\link{sinesp_vde_dicionario}, \link{sinesp_vde_notas}, \link{sinesp_vde_pop}
 }

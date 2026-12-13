@@ -2,28 +2,54 @@
 % Please edit documentation in R/get_sinesp_vde_data.R
 \name{sinesp_vde_info}
 \alias{sinesp_vde_info}
-\title{Information about the copy of the SINESP VDE database in the package}
+\title{Information about a copy of the SINESP VDE database}
 \usage{
-sinesp_vde_info()
+sinesp_vde_info(data_version = "latest")
+}
+\arguments{
+\item{data_version}{\code{"latest"} (default), a version such as
+\code{"dados-2026-12-10"} or \code{"amostra"} (see \code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}).}
 }
 \value{
-A list with:
+\code{NULL} if the information cannot be downloaded. Otherwise, a list
+with:
 \describe{
+\item{versao}{Version of the copy, to be passed in \code{data_version}.}
 \item{extraido_em}{Date on which the spreadsheets were downloaded.}
 \item{fonte}{Address of the page of the Ministry that publishes them.}
 \item{periodo_inicio, periodo_fim}{First and last month covered.}
-\item{linhas}{Number of rows of the copy in the package.}
+\item{anos}{Years available.}
+\item{linhas}{Number of rows of the copy.}
 \item{linhas_fonte}{Number of rows of the source, before repeated rows
 were added together.}
 \item{arquivos}{Data frame with the address, SHA-256 hash and number of
 rows of each yearly spreadsheet.}
+\item{cobertura}{Data frame with one row per state, indicator and
+\code{abrangencia}: first and last month with a non-missing count
+(\code{primeiro_mes}, \code{ultimo_mes}; \code{NA} if the series has no data at all),
+number of months with and without one (\code{meses_com_dado},
+\code{meses_sem_dado}; zeros that the source records in periods the state
+reports as unavailable count as missing, see \link{sinesp_vde_notas}) and
+number of months in which repeated rows of the source were added
+together (\code{meses_com_linhas_somadas}).}
+\item{dicionario, notas}{The \link{sinesp_vde_dicionario} and
+\link{sinesp_vde_notas} used to build the copy.}
 }
 }
 \description{
-\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}} reads a copy of the SINESP VDE database stored in
-the package. This function reports when that copy was extracted from the
-Ministry of Justice and Public Security and which period it covers.
+\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}} reads a dated copy of the SINESP VDE database,
+published every month. This function reports when a copy was extracted from
+the Ministry of Justice and Public Security, which period it covers and how
+complete each series is.
 }
 \examples{
-sinesp_vde_info()$periodo_fim
+sinesp_vde_info("amostra")$periodo_fim
+
+\donttest{
+if (interactive()) {
+  info <- sinesp_vde_info()
+  info$versao
+  subset(info$cobertura, uf == "TO" & !is.na(primeiro_mes))
+}
+}
 }

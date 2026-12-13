@@ -1,3 +1,5 @@
+skip_sem_base()
+
 consulta <- function(...) suppressMessages(get_sinesp_vde_data(...))
 
 test_that("names are matched ignoring case and accents", {

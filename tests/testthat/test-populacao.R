@@ -9,6 +9,9 @@ test_that("population table covers every municipality of the database", {
   expect_true(all(pop$populacao > 0))
 })
 
+# Os demais testes usam a base completa
+skip_sem_base()
+
 test_that("no rates unless pop_source is given", {
   df <- consulta(state = "PE", typology = homicidio, year = 2022)
   expect_false(any(c("populacao", "pop_ano", "taxa_100mil") %in% names(df)))

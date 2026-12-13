@@ -1,6 +1,7 @@
-# Testes da cópia da base embutida no pacote (objeto interno sinesp_vde_data).
+# Testes da base completa (versão mais recente da release de dados).
 
-base <- BrazilCrime:::sinesp_vde_data
+skip_sem_base()
+base <- base_completa()
 dic <- BrazilCrime::sinesp_vde_dicionario
 
 test_that("count columns are numeric and month is an integer", {

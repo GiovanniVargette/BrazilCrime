@@ -5,11 +5,22 @@
 #' municipality. It supports filtering by state, city, year, crime category
 #' and typology.
 #'
-#' The function does not query the Ministry's website: it reads a copy of the
-#' database that is shipped with the package and updated at each release. Use
-#' [sinesp_vde_info()] to see when the copy was extracted and which period it
-#' covers. Later corrections made by the Ministry are only incorporated when
-#' the package is updated.
+#' The function does not query the Ministry's website: it reads a dated copy
+#' of the database, extracted every month and published as a release of the
+#' package repository on GitHub. The copy is downloaded the first time it is
+#' used (about 4 MB for all years; only the years requested are downloaded) and
+#' kept in a cache folder (see [sinesp_vde_cache()]). Use [sinesp_vde_info()]
+#' to see when the copy was extracted and which period it covers.
+#'
+#' **Reproducibility.** `data_version = "latest"` uses the most recent copy. To
+#' get the same results later, record the version reported in the message (or
+#' by [sinesp_vde_info()]) and pass it in `data_version`, e.g.
+#' `data_version = "dados-2026-12-10"`: every copy stays available.
+#'
+#' Without internet access, the function uses the most recent copy already
+#' downloaded; if there is none, it returns `NULL` with a message.
+#' `data_version = "amostra"` uses a small sample bundled with the package
+#' (the state of Acre, all years), which works offline.
 #'
 #' @param state State abbreviation(s) to be filtered (e.g., "SP"). Character
 #'   or vector. Default is "all".
@@ -25,6 +36,9 @@
 #'   With "year", the counts are summed within each year and the columns `mes`
 #'   and `data` are replaced by `n_meses`, the number of months with data in
 #'   that year (a value below 12 means the year is incomplete).
+#' @param data_version Copy of the database: `"latest"` (default), a version
+#'   such as `"dados-2026-12-10"`, or `"amostra"` for the sample bundled with
+#'   the package.
 #' @param pop_source Population used to compute rates: `NULL` (default, no
 #'   rates), `"datasus"` or `"ibge"`. See the section *Population and rates*
 #'   and [sinesp_vde_pop].
@@ -53,8 +67,8 @@
 #' **Coverage.** Series do not start in the same month in every state and
 #' some have months without data. When part of the series requested does not
 #' cover the whole period of the result, the function says so in a message and
-#' attaches the affected rows of [sinesp_vde_cobertura] to the result as the
-#' attribute `"cobertura"`. Where the source had more than one row for the
+#' attaches the affected rows of the coverage table (`sinesp_vde_info()$cobertura`)
+#' to the result as the attribute `"cobertura"`. Where the source had more than one row for the
 #' same place, month, indicator and breakdown, the rows were added together,
 #' as instructed by the Ministry.
 #'
@@ -104,80 +118,101 @@
 #' ignoring case and accents. A value that does not exist in the database is
 #' an error, so that a typo does not silently return an empty result.
 #'
-#' @return A data frame with one row per place, indicator, breakdown and month
+#' @return `NULL` if the database cannot be obtained. Otherwise, a data frame
+#'   with one row per place, indicator, breakdown and month
 #'   (`granularity = "month"`) or year (`granularity = "year"`). Besides the
 #'   columns of the source, it has `cod_ibge` (IBGE municipality code),
 #'   `categoria`, `unidade`, `valor` and `nivel_territorial`.
 #'
-#' @seealso [sinesp_vde_info()], [sinesp_vde_dicionario],
-#'   [sinesp_vde_cobertura], [sinesp_vde_pop]
+#' @seealso [sinesp_vde_info()], [sinesp_vde_cache()],
+#'   [sinesp_vde_dicionario], [sinesp_vde_notas], [sinesp_vde_pop]
 #'
 #' @examples
-#' \donttest{
-#' dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+#' # sample bundled with the package (Acre), works offline
+#' ac <- get_sinesp_vde_data(state = "AC", year = 2022,
+#'                           granularity = "year", data_version = "amostra")
 #'
-#' # homicide rates per 100,000 inhabitants (and per 100,000 women and men)
-#' # in Recife
-#' recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
-#'                               typology = "Homic\u00eddio doloso",
-#'                               granularity = "year", pop_source = "datasus")
+#' \donttest{
+#' # full database, downloaded on first use
+#' if (interactive()) {
+#'   sp <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+#'
+#'   # homicide rates per 100,000 inhabitants (and per 100,000 women and men)
+#'   # in Recife
+#'   recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
+#'                                 typology = "Homic\u00eddio doloso",
+#'                                 granularity = "year", pop_source = "datasus")
+#' }
 #' }
 #' @export
 get_sinesp_vde_data <- function(state = 'all', city = "all",
                                 year = 'all', category = "all",
                                 typology = 'all', granularity = 'month',
-                                pop_source = NULL) {
+                                pop_source = NULL, data_version = "latest") {
 
   uf <- municipio <- ano <- mes <- categoria <- evento <- cod_ibge <- NULL
   granularity <- match.arg(granularity, c("month", "year"))
   if (!is.null(pop_source)) {
     pop_source <- match.arg(pop_source, c("datasus", "ibge"))
   }
-  df <- sinesp_vde_data
-
-  # A categoria vem do dicionário de indicadores, que cobre todos os eventos
-  # da base (o script de atualização falha se algum ficar sem classificação).
-  df$categoria <- sinesp_vde_dicionario$categoria[
-    match(df$evento, sinesp_vde_dicionario$evento)
-  ]
-  df <- dplyr::relocate(df, categoria, .before = evento)
 
   if (is.character(city) && !identical(city, "all") && identical(state, "all")) {
     stop("To select a city, it is necessary to select a state first.")
   }
-
-  dic <- sinesp_vde_dicionario
-
-  if (!identical(state, "all")) {
-    state <- match_values(state, unique(df$uf), "state")
-    df <- dplyr::filter(df, uf %in% state)
+  # Aceita anos escritos como texto ("2023"), como no uso anterior do pacote.
+  if (is.character(year) && !identical(year, "all")) {
+    year <- suppressWarnings(as.numeric(year))
   }
+
+  v <- resolver_versao(data_version)
+  if (is.null(v)) return(invisible(NULL))
+  if (!identical(year, "all")) {
+    if (!is.numeric(year) || !all(year %in% v$anos)) {
+      stop("`year` must be \"all\" or years between ", min(v$anos), " and ",
+           max(v$anos), ".", call. = FALSE)
+    }
+    anos_ler <- sort(unique(year))
+  } else {
+    anos_ler <- v$anos
+  }
+  meta <- ler_meta(v)
+  if (is.null(meta)) return(invisible(NULL))
+  dic <- meta$dicionario
+  cob <- meta$cobertura
+
+  # Valida os nomes antes de baixar os anos pedidos
+  if (!identical(state, "all")) {
+    state <- match_values(state, sort(unique(cob$uf)), "state")
+  }
+  eventos <- dic$evento
   if (!identical(category, "all")) {
     category <- match_values(category, unique(dic$categoria), "category")
-    df <- dplyr::filter(df, categoria %in% category)
+    eventos <- eventos[dic$categoria %in% category]
   }
   if (!identical(typology, "all")) {
     typology <- match_values(typology, dic$evento, "typology")
-    df <- dplyr::filter(df, evento %in% typology)
+    eventos <- intersect(eventos, typology)
   }
 
-  # Séries (UF x indicador x abrangência) pedidas, antes dos filtros de ano e
-  # município, para avaliar a cobertura mesmo quando o período pedido não tem
-  # nenhuma linha.
-  series <- dplyr::distinct(
-    df, dplyr::across(dplyr::all_of(c("uf", "evento", "abrangencia")))
-  )
+  df <- ler_anos(v, anos_ler)
+  if (is.null(df)) return(invisible(NULL))
+  if (!identical(state, "all")) df <- dplyr::filter(df, uf %in% state)
+  # municípios válidos para `city`, antes de filtrar os indicadores
+  municipios <- unique(df$municipio)
+  codigos <- unique(df$cod_ibge)
+  df <- dplyr::filter(df, evento %in% eventos)
 
-  if (!identical(year, "all")) {
-    anos <- unique(sinesp_vde_data$ano)
-    # Aceita anos escritos como texto ("2023"), como no uso anterior do pacote.
-    if (is.character(year)) year <- suppressWarnings(as.numeric(year))
-    if (!is.numeric(year) || !all(year %in% anos)) {
-      stop("`year` must be \"all\" or years between ", min(anos), " and ",
-           max(anos), ".", call. = FALSE)
-    }
-    df <- dplyr::filter(df, ano %in% year)
-  }
+  # A categoria vem do dicionário de indicadores, que cobre todos os eventos
+  # da base (o script de atualização falha se algum ficar sem classificação).
+  df$categoria <- dic$categoria[match(df$evento, dic$evento)]
+  df <- dplyr::relocate(df, categoria, .before = evento)
+
+  # Séries (UF x indicador x abrangência) pedidas, tiradas da tabela de
+  # cobertura, para avaliar a cobertura mesmo quando o período pedido não tem
+  # nenhuma linha de alguma delas.
+  series <- cob[cob$evento %in% eventos, c("uf", "evento", "abrangencia")]
+  if (!identical(state, "all")) series <- series[series$uf %in% state, ]
+
   if (!identical(city, "all") && !identical(city, FALSE)) {
     # Indicadores sem desagregação municipal somem ao filtrar por município:
     # avisa quando o usuário pediu explicitamente algum deles em `typology`.
@@ -194,20 +229,19 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     }
 
     if (is.numeric(city)) {
-      desconhecidos <- setdiff(city, sinesp_vde_data$cod_ibge)
+      desconhecidos <- setdiff(city, codigos)
       if (length(desconhecidos) > 0) {
         stop("Unknown IBGE municipality code in `city`: ",
              toString(desconhecidos), ".", call. = FALSE)
       }
       df <- dplyr::filter(df, cod_ibge %in% city)
     } else {
-      municipios <- unique(sinesp_vde_data$municipio[sinesp_vde_data$uf %in% state])
       city <- match_values(city, setdiff(municipios, "N\u00c3O INFORMADO"), "city")
       df <- dplyr::filter(df, municipio %in% city)
     }
   }
 
-  df <- add_dictionary_columns(df)
+  df <- add_dictionary_columns(df, dic)
 
   if (granularity == "year") {
     df <- summarise_by_year(df)
@@ -220,25 +254,26 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     df <- add_population(df, pop_source)
   }
 
-  incompletas <- incomplete_series(df, series, year)
+  incompletas <- incomplete_series(df, series, year, meta)
   if (nrow(incompletas) > 0) {
     attr(df, "cobertura") <- incompletas
   }
-  notas <- applicable_notes(df, series, year)
+  notas <- applicable_notes(df, series, year, meta$notas)
   if (nrow(notas) > 0) {
     attr(df, "notas") <- notas
   }
 
   message(
-    "SINESP VDE data extracted on ", format(sinesp_vde_meta$extraido_em),
-    ", covering ", format(sinesp_vde_meta$periodo_inicio, "%Y-%m"), " to ",
-    format(sinesp_vde_meta$periodo_fim, "%Y-%m"), "."
+    "SINESP VDE data, version \"", meta$versao, "\" (extracted on ",
+    format(meta$extraido_em), ", covering ",
+    format(meta$periodo_inicio, "%Y-%m"), " to ",
+    format(meta$periodo_fim, "%Y-%m"), ")."
   )
   if (nrow(incompletas) > 0) {
     message(
       nrow(incompletas), " series (state x indicator) in this result do not ",
       "cover the whole period requested. See attr(x, \"cobertura\") and ",
-      "?sinesp_vde_cobertura."
+      "?sinesp_vde_info."
     )
   }
   if (nrow(notas) > 0) {
@@ -278,35 +313,62 @@ population_message <- function(df, pop_source, granularity) {
   )
 }
 
-#' Information about the copy of the SINESP VDE database in the package
+#' Information about a copy of the SINESP VDE database
 #'
-#' [get_sinesp_vde_data()] reads a copy of the SINESP VDE database stored in
-#' the package. This function reports when that copy was extracted from the
-#' Ministry of Justice and Public Security and which period it covers.
+#' [get_sinesp_vde_data()] reads a dated copy of the SINESP VDE database,
+#' published every month. This function reports when a copy was extracted from
+#' the Ministry of Justice and Public Security, which period it covers and how
+#' complete each series is.
 #'
-#' @return A list with:
+#' @param data_version `"latest"` (default), a version such as
+#'   `"dados-2026-12-10"` or `"amostra"` (see [get_sinesp_vde_data()]).
+#'
+#' @return `NULL` if the information cannot be downloaded. Otherwise, a list
+#'   with:
 #' \describe{
+#'   \item{versao}{Version of the copy, to be passed in `data_version`.}
 #'   \item{extraido_em}{Date on which the spreadsheets were downloaded.}
 #'   \item{fonte}{Address of the page of the Ministry that publishes them.}
 #'   \item{periodo_inicio, periodo_fim}{First and last month covered.}
-#'   \item{linhas}{Number of rows of the copy in the package.}
+#'   \item{anos}{Years available.}
+#'   \item{linhas}{Number of rows of the copy.}
 #'   \item{linhas_fonte}{Number of rows of the source, before repeated rows
 #'     were added together.}
 #'   \item{arquivos}{Data frame with the address, SHA-256 hash and number of
 #'     rows of each yearly spreadsheet.}
+#'   \item{cobertura}{Data frame with one row per state, indicator and
+#'     `abrangencia`: first and last month with a non-missing count
+#'     (`primeiro_mes`, `ultimo_mes`; `NA` if the series has no data at all),
+#'     number of months with and without one (`meses_com_dado`,
+#'     `meses_sem_dado`; zeros that the source records in periods the state
+#'     reports as unavailable count as missing, see [sinesp_vde_notas]) and
+#'     number of months in which repeated rows of the source were added
+#'     together (`meses_com_linhas_somadas`).}
+#'   \item{dicionario, notas}{The [sinesp_vde_dicionario] and
+#'     [sinesp_vde_notas] used to build the copy.}
 #' }
 #' @examples
-#' sinesp_vde_info()$periodo_fim
+#' sinesp_vde_info("amostra")$periodo_fim
+#'
+#' \donttest{
+#' if (interactive()) {
+#'   info <- sinesp_vde_info()
+#'   info$versao
+#'   subset(info$cobertura, uf == "TO" & !is.na(primeiro_mes))
+#' }
+#' }
 #' @export
-sinesp_vde_info <- function() {
-  sinesp_vde_meta
+sinesp_vde_info <- function(data_version = "latest") {
+  v <- resolver_versao(data_version)
+  if (is.null(v)) return(invisible(NULL))
+  ler_meta(v)
 }
 
 # Séries (UF x indicador x abrangência) da consulta que não cobrem todo o
 # período pedido: começam depois, terminam antes ou não têm dado algum.
-incomplete_series <- function(df, series, year) {
-  inicio <- sinesp_vde_meta$periodo_inicio
-  fim <- sinesp_vde_meta$periodo_fim
+incomplete_series <- function(df, series, year, meta) {
+  inicio <- meta$periodo_inicio
+  fim <- meta$periodo_fim
   if (!identical(year, "all")) {
     inicio <- max(inicio, as.Date(sprintf("%d-01-01", as.integer(min(year)))))
     fim <- min(fim, as.Date(sprintf("%d-12-01", as.integer(max(year)))))
@@ -317,7 +379,7 @@ incomplete_series <- function(df, series, year) {
     series <- series[series$evento %in% unique(df$evento), , drop = FALSE]
   }
 
-  cob <- merge(sinesp_vde_cobertura, series,
+  cob <- merge(meta$cobertura, series,
                by = c("uf", "evento", "abrangencia"))
   incompleta <- is.na(cob$primeiro_mes) |
     cob$primeiro_mes > inicio | cob$ultimo_mes < fim
@@ -328,12 +390,11 @@ incomplete_series <- function(df, series, year) {
 
 # Notas metodológicas das UFs que valem para as séries e anos da consulta.
 # As notas são dos gestores estaduais: não valem para as polícias federais.
-applicable_notes <- function(df, series, year) {
+applicable_notes <- function(df, series, year, notas) {
   series <- series[series$abrangencia == "Estadual", , drop = FALSE]
   if (nrow(df) > 0) {
     series <- series[series$evento %in% unique(df$evento), , drop = FALSE]
   }
-  notas <- sinesp_vde_notas
   notas <- notas[paste(notas$uf, notas$evento) %in%
                    paste(series$uf, series$evento), , drop = FALSE]
   if (!identical(year, "all")) {
@@ -391,8 +452,7 @@ count_cols <- c("feminino", "masculino", "nao_informado",
 # Acrescenta as colunas derivadas do dicionário de indicadores:
 # unidade de contagem, valor (a contagem que vale para o indicador da linha)
 # e nível territorial da linha.
-add_dictionary_columns <- function(df) {
-  dic <- sinesp_vde_dicionario
+add_dictionary_columns <- function(df, dic) {
   i <- match(df$evento, dic$evento)
   coluna <- dic$coluna_contagem[i]
 

@@ -41,6 +41,6 @@ municipality; the others exist only as state totals.
 subset(sinesp_vde_dicionario, nivel_territorial == "municipio")
 }
 \seealso{
-\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}, \link{sinesp_vde_cobertura}
+\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}, \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}
 }
 \keyword{datasets}

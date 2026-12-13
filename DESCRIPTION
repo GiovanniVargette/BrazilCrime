@@ -10,7 +10,7 @@ Authors@R:
     person("Marcelo", "Justus", , "mjustus@unicamp.br", role = c("aut"),
            comment = c(ORCID = "https://orcid.org/0000-0001-8660-1779")))
 Maintainer: Giovanni Vargette <g216978@dac.unicamp.br>
-Description: Allows access to data from the Brazilian Public Security Information System (SINESP) by state and municipality. <https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/sinesp-1>.
+Description: Allows access to data from the Brazilian Public Security Information System (SINESP) by state and municipality. <https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/sinesp-1>. The database is extracted every month, published as dated versions on GitHub and downloaded and cached on first use; a sample of one state is bundled for offline use.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -19,6 +19,8 @@ Imports:
     dplyr,
     forecast,
     ggplot2,
+    stats,
+    tools,
     utils
 Depends: 
     R (>= 4.1.0)

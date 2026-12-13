@@ -24,38 +24,11 @@
 #' }
 #' @source Compiled by the package authors from the SINESP VDE database,
 #'   Ministry of Justice and Public Security.
-#' @seealso [get_sinesp_vde_data()], [sinesp_vde_cobertura]
+#' @seealso [get_sinesp_vde_data()], [sinesp_vde_info()]
 #' @examples
 #' # Indicators available by municipality
 #' subset(sinesp_vde_dicionario, nivel_territorial == "municipio")
 "sinesp_vde_dicionario"
-
-#' Coverage of the SINESP VDE series by state and indicator
-#'
-#' Coverage computed from the copy of the SINESP VDE database shipped with the
-#' package: first and last month with data for each state, indicator and
-#' reporting body. Series do not start in the same month in every state, and
-#' some have months without data.
-#'
-#' @format A data frame with one row per state, indicator and `abrangencia`:
-#' \describe{
-#'   \item{uf}{State abbreviation.}
-#'   \item{evento}{Indicator.}
-#'   \item{abrangencia}{Reporting body: `"Estadual"`, `"Polícia Federal"` or
-#'     `"Polícia Rodoviária Federal"`.}
-#'   \item{primeiro_mes, ultimo_mes}{First and last month with a non-missing
-#'     count (`NA` if the series has no data at all).}
-#'   \item{meses_com_dado, meses_sem_dado}{Number of months with and without
-#'     a non-missing count. Zeros that the source records in periods the state
-#'     reports as unavailable count as missing (see [sinesp_vde_notas]).}
-#'   \item{meses_com_linhas_somadas}{Number of months in which the source had
-#'     more than one row for the same place, indicator and breakdown. Those rows
-#'     were added together.}
-#' }
-#' @source Computed from the SINESP VDE database, Ministry of Justice and
-#'   Public Security.
-#' @seealso [get_sinesp_vde_data()], [sinesp_vde_dicionario]
-"sinesp_vde_cobertura"
 
 #' Methodological notes of the states
 #'
@@ -83,7 +56,7 @@
 #' @source Summarised from the notes on the
 #'   [Ministry's page](https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023),
 #'   updated on 2026-12-01.
-#' @seealso [get_sinesp_vde_data()], [sinesp_vde_cobertura]
+#' @seealso [get_sinesp_vde_data()], [sinesp_vde_info()]
 "sinesp_vde_notas"
 
 #' Population of municipalities and states

@@ -1,3 +1,5 @@
+skip_sem_base()
+
 dic <- BrazilCrime::sinesp_vde_dicionario
 
 consulta <- function(...) suppressMessages(get_sinesp_vde_data(...))

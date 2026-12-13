@@ -38,6 +38,6 @@ Only ten states have published notes (AL, AM, BA, CE, ES, MA, MT, RJ, RS and
 TO). The absence of a note does not mean that a series is comparable.
 }
 \seealso{
-\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}, \link{sinesp_vde_cobertura}
+\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}, \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}
 }
 \keyword{datasets}

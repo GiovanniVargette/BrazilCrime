@@ -34,7 +34,8 @@
 #'   municipalities (CVLI). Selecting `city` implies `"municipio"`.
 #' @param granularity `"year"` (default) or `"month"`.
 #'
-#' @return A data frame with one row per place and year (or month), with the
+#' @return `NULL` if the database cannot be obtained. Otherwise, a data frame
+#'   with one row per place and year (or month), with the
 #'   victims of each component (`homicidio_doloso`, `feminicidio`,
 #'   `latrocinio`, `lesao_corporal_seguida_de_morte` and, by state,
 #'   `morte_intervencao_agente`), the total in `valor`, the total of female and
@@ -47,18 +48,24 @@
 #' @seealso [get_sinesp_vde_data()], [sinesp_vde_pop]
 #'
 #' @examples
-#' \donttest{
-#' # MVI per 100,000 inhabitants by state
-#' mvi <- get_sinesp_vde_mvi(year = 2023, pop_source = "datasus")
+#' # sample bundled with the package (Acre), works offline
+#' get_sinesp_vde_mvi(year = 2023, pop_source = "datasus",
+#'                    data_version = "amostra")
 #'
-#' # CVLI in the municipalities of Pernambuco
-#' cvli_pe <- get_sinesp_vde_mvi(state = "PE", level = "municipio",
-#'                               year = 2023, pop_source = "datasus")
+#' \donttest{
+#' if (interactive()) {
+#'   # MVI per 100,000 inhabitants by state
+#'   mvi <- get_sinesp_vde_mvi(year = 2023, pop_source = "datasus")
+#'
+#'   # CVLI in the municipalities of Pernambuco
+#'   cvli_pe <- get_sinesp_vde_mvi(state = "PE", level = "municipio",
+#'                                 year = 2023, pop_source = "datasus")
+#' }
 #' }
 #' @export
 get_sinesp_vde_mvi <- function(state = "all", city = "all", year = "all",
                                level = "uf", granularity = "year",
-                               pop_source = NULL) {
+                               pop_source = NULL, data_version = "latest") {
   level <- match.arg(level, c("uf", "municipio"))
   granularity <- match.arg(granularity, c("year", "month"))
   if (!is.null(pop_source)) {
@@ -77,7 +84,9 @@ get_sinesp_vde_mvi <- function(state = "all", city = "all", year = "all",
 
   df <- get_sinesp_vde_data(state = state, city = city, year = year,
                             typology = unname(componentes),
-                            granularity = "month")
+                            granularity = "month",
+                            data_version = data_version)
+  if (is.null(df)) return(invisible(NULL))
   cobertura <- attr(df, "cobertura")
   notas <- attr(df, "notas")
 

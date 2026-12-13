@@ -1,3 +1,5 @@
+skip_sem_base()
+
 consulta <- function(...) suppressMessages(get_sinesp_vde_data(...))
 
 test_that("notes refer to existing states and indicators", {
