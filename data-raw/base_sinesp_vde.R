@@ -4,14 +4,23 @@
 #   Rscript data-raw/base_sinesp_vde.R
 #
 # O script baixa as planilhas anuais do Ministério da Justiça, valida o
-# conteúdo, acrescenta o código IBGE dos municípios e grava:
-#   - R/sysdata.rda ................. sinesp_vde_data, sinesp_vde_meta e
-#                                     cópias internas das duas tabelas abaixo
+# conteúdo, acrescenta o código IBGE dos municípios, troca por NA os zeros dos
+# períodos indisponíveis (data-raw/notas_metodologicas.R) e, se as planilhas
+# mudaram desde a última release, grava (data-raw/publicar_dados.R):
+#   - data-raw/release/<etiqueta>/ .. arquivos da release de dados
+#   - R/sysdata.rda ................. amostra do Acre e cópias internas do
+#                                     dicionário e das notas
 #   - data/sinesp_vde_dicionario.rda  dicionário de indicadores
-#   - data/sinesp_vde_cobertura.rda . cobertura por UF e indicador
+#   - data/sinesp_vde_notas.rda ..... notas metodológicas das UFs
 #   - data-raw/log_extracao.csv ..... histórico das extrações
-#   - data/sinesp_vde_notas.rda ..... notas metodológicas das UFs (gravadas por
-#                                     data-raw/notas_metodologicas.R)
+# O workflow .github/workflows/atualizar-dados.yaml roda este script todo mês
+# e publica a release. A amostra e o dicionário só mudam no pacote quando os
+# arquivos gravados aqui são commitados.
+#
+# Variáveis de ambiente:
+#   BRAZILCRIME_USAR_CACHE=1 .. reaproveita as planilhas já baixadas
+#   BRAZILCRIME_FORCAR=1 ...... grava mesmo sem mudança nas planilhas
+#   BRAZILCRIME_DADOS_URL ..... endereço das releases (padrão: GitHub)
 #   - data/sinesp_vde_pop.rda ....... população por município e UF (gravada
 #                                     por data-raw/populacao.R, uma vez por ano)
 #
@@ -298,32 +307,40 @@ sinesp_vde_meta <- list(
   )
 )
 
-# Grava sempre que o conteúdo mudar (o Ministério corrige meses já
-# publicados sem alterar o número de linhas).
-assinatura <- paste(sinesp_vde_meta$arquivos$sha256, collapse = "")
-log_arquivo <- "data-raw/log_extracao.csv"
-log_anterior <- if (file.exists(log_arquivo)) read.csv(log_arquivo) else NULL
-mudou <- is.null(log_anterior) ||
-  utils::tail(log_anterior$assinatura, 1) != rlang::hash(assinatura)
+# Publica sempre que o conteúdo mudar (o Ministério corrige meses já
+# publicados sem alterar o número de linhas). A comparação é com a assinatura
+# do manifesto da release mais recente.
+assinatura <- rlang::hash(paste(sinesp_vde_meta$arquivos$sha256, collapse = ""))
+url_releases <- Sys.getenv(
+  "BRAZILCRIME_DADOS_URL",
+  "https://github.com/GiovanniVargette/BrazilCrime/releases"
+)
+publicada <- tryCatch(
+  utils::read.csv(paste0(url_releases, "/download/dados/manifesto.csv"))$assinatura[1],
+  error = function(e) NA_character_, warning = function(w) NA_character_
+)
+mudou <- is.na(publicada) || publicada != assinatura
 
 if (mudou || identical(Sys.getenv("BRAZILCRIME_FORCAR"), "1")) {
-  # O dicionário e a cobertura também vão para os dados internos, para que
-  # as funções do pacote possam usá-los.
-  usethis::use_data(sinesp_vde_data, sinesp_vde_meta,
-                    sinesp_vde_dicionario, sinesp_vde_cobertura,
-                    internal = TRUE, overwrite = TRUE, compress = "xz")
-  usethis::use_data(sinesp_vde_dicionario, sinesp_vde_cobertura,
-                    overwrite = TRUE, compress = "xz")
   source("data-raw/notas_metodologicas.R", encoding = "UTF-8")
+  source("data-raw/publicar_dados.R", encoding = "UTF-8")
+  notas <- ler_notas(sinesp_vde_data, dicionario)
+  ajustada <- aplicar_notas(sinesp_vde_data, sinesp_vde_cobertura, notas)
+  sinesp_vde_meta$cobertura <- ajustada$cobertura
+  publicar_dados(ajustada$base, sinesp_vde_meta, dicionario, notas, assinatura)
+
+  log_arquivo <- "data-raw/log_extracao.csv"
+  log_anterior <- if (file.exists(log_arquivo)) read.csv(log_arquivo) else NULL
   registro <- data.frame(
     extraido_em = as.character(sinesp_vde_meta$extraido_em),
     periodo_fim = format(sinesp_vde_meta$periodo_fim, "%Y-%m"),
     linhas_fonte = sinesp_vde_meta$linhas_fonte,
     linhas = sinesp_vde_meta$linhas,
-    assinatura = rlang::hash(assinatura)
+    assinatura = assinatura
   )
   write.csv(rbind(log_anterior, registro), log_arquivo, row.names = FALSE)
   message("Base atualizada até ", registro$periodo_fim)
 } else {
-  message("Planilhas da fonte idênticas às da última extração; nada a gravar.")
+  unlink("data-raw/release/NOVA")
+  message("Planilhas da fonte idênticas às da última release; nada a publicar.")
 }
