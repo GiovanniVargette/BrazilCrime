@@ -21,6 +21,8 @@ Além de reunir as planilhas anuais do Ministério em uma única tabela, o pacot
 - informa, em cada linha, se o dado é municipal ou um total estadual;
 - registra a **cobertura** de cada série por UF e avisa quando a consulta inclui
   séries incompletas;
+- guarda **versões datadas** da base, para que uma análise possa ser refeita
+  com os mesmos dados;
 - reúne as **notas metodológicas** dos estados e avisa quando uma delas afeta a
   série consultada;
 - soma as linhas repetidas da fonte.
@@ -42,32 +44,53 @@ remotes::install_github("GiovanniVargette/BrazilCrime")
 
 ## De onde vêm os dados
 
-`get_sinesp_vde_data()` **não consulta o site do Ministério**: lê uma cópia da
-base que acompanha o pacote e é atualizada a cada versão. Correções feitas pelo
-Ministério depois da extração só entram quando o pacote é atualizado.
+`get_sinesp_vde_data()` **não consulta o site do Ministério**: lê uma cópia
+datada da base. Todo mês, um job do GitHub Actions baixa as planilhas do
+Ministério e, se elas mudaram, publica uma cópia nova como
+[release do repositório](https://github.com/GiovanniVargette/BrazilCrime/releases),
+com a etiqueta `dados-AAAA-MM-DD`.
+
+A cópia não vem com o pacote: é baixada na primeira consulta (cerca de 4 MB
+para todos os anos; só os anos pedidos são baixados) e fica guardada no
+computador (`sinesp_vde_cache()` lista e apaga as cópias). Por isso, a versão do
+CRAN e a do GitHub leem os mesmos dados, atualizados todo mês, sem depender de
+uma nova versão do pacote.
 
 ```r
 library(BrazilCrime)
 
 info <- sinesp_vde_info()
+info$versao        # versão da cópia, por exemplo "dados-2026-12-10"
 info$extraido_em   # data em que as planilhas foram baixadas
 info$periodo_fim   # último mês coberto
+info$cobertura     # primeiro e último mês com dado de cada série
 info$arquivos      # endereço e hash de cada planilha anual
 ```
 
-### Quando a base é atualizada
+### Reprodutibilidade
 
-- **GitHub:** uma vez por mês.
-- **CRAN:** a cada três meses. A
-  [política do CRAN](https://cran.r-project.org/web/packages/policies.html) pede
-  que os pacotes não sejam atualizados com frequência maior que uma vez a cada
-  um ou dois meses.
+Por padrão (`data_version = "latest"`), a função usa a cópia mais recente. Para
+refazer uma análise com os mesmos dados, registre a versão informada na
+mensagem da consulta e passe-a em `data_version`:
 
-Para usar os dados mais recentes, instale a versão do GitHub. Em trabalhos que
-precisam ser reproduzidos, registre a versão do pacote e a data informada por
-`sinesp_vde_info()`.
+```r
+dados <- get_sinesp_vde_data(state = "PE", data_version = "dados-2026-12-10")
+```
 
-O script que gera a cópia está em `data-raw/base_sinesp_vde.R`.
+Todas as versões continuam disponíveis no GitHub.
+
+### Sem internet
+
+Sem conexão, a função usa a cópia mais recente já baixada; se não houver
+nenhuma, devolve `NULL` com uma mensagem. Uma amostra com os dados do Acre
+acompanha o pacote e funciona sem internet:
+
+```r
+ac <- get_sinesp_vde_data(state = "AC", data_version = "amostra")
+```
+
+O script que gera as cópias está em `data-raw/base_sinesp_vde.R`, e o job
+mensal em `.github/workflows/atualizar-dados.yaml`.
 
 ## Uso
 
@@ -190,7 +213,7 @@ conta os meses somados.
 O pacote não harmoniza a fonte. Antes de comparar estados ou períodos:
 
 - **As séries não começam no mesmo mês em todos os estados** e algumas têm meses
-  sem dado. `sinesp_vde_cobertura` mostra o primeiro e o último mês com dado por
+  sem dado. `sinesp_vde_info()$cobertura` mostra o primeiro e o último mês com dado por
   UF e indicador, e a função avisa quando a consulta inclui séries incompletas
   (as linhas afetadas ficam em `attr(x, "cobertura")`).
 - **`abrangencia` separa os registros** das polícias estaduais dos da Polícia

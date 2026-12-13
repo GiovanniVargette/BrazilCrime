@@ -27,9 +27,9 @@
   `get_sinesp_vde_data()`.
 * Novo conjunto de dados `sinesp_vde_dicionario`: unidade de contagem, coluna de
   contagem, nível territorial e desagregações de cada indicador.
-* Novo conjunto de dados `sinesp_vde_cobertura`: primeiro e último mês com dado
-  por UF e indicador. A função avisa quando a consulta inclui séries
-  incompletas.
+* Cobertura de cada série (primeiro e último mês com dado por UF e
+  indicador) em `sinesp_vde_info()$cobertura`. A função avisa quando a consulta
+  inclui séries incompletas.
 * Novo conjunto de dados `sinesp_vde_notas`: resumo das notas metodológicas de
   dez estados. A função avisa quando alguma afeta a consulta, sobretudo em
   períodos indisponíveis.
@@ -41,10 +41,19 @@
   homens (`taxa_feminina_100mil`, `taxa_masculina_100mil`).
 * Nova função `get_sinesp_vde_mvi()`: mortes violentas intencionais (MVI) por
   UF e crimes violentos letais intencionais (CVLI) por município, com taxas.
-* Nova função `sinesp_vde_info()`: data de extração, período coberto e hash das
-  planilhas de origem da cópia da base que acompanha o pacote.
+* Nova função `sinesp_vde_info()`: versão, data de extração, período coberto,
+  cobertura e hash das planilhas de origem de uma cópia da base.
+* Novo argumento `data_version` em `get_sinesp_vde_data()`,
+  `get_sinesp_vde_mvi()` e `sinesp_vde_info()`: escolhe a cópia da base
+  (`"latest"`, uma versão datada ou `"amostra"`).
+* Nova função `sinesp_vde_cache()`: lista e apaga as cópias baixadas.
 
 ## Mudanças de comportamento
+
+* A base completa não acompanha mais o pacote. Ela é atualizada todo mês,
+  publicada em releases do GitHub e baixada na primeira consulta, com cache
+  local. Sem internet e sem cópia baixada, as funções devolvem `NULL` com uma
+  mensagem. O pacote traz uma amostra do Acre para uso sem internet.
 
 * Valores inexistentes em `state`, `city`, `category`, `typology` ou `year`
   geram erro em vez de um resultado vazio. Os nomes são comparados sem
