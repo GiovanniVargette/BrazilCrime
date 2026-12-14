@@ -17,31 +17,56 @@
 # A população das UFs é a soma dos municípios ("datasus") ou o valor que o IBGE
 # publica para a UF ("ibge").
 #
+# Os anos disponíveis são lidos nas próprias fontes (diretório do DataSUS e
+# lista de períodos da tabela 6579 do SIDRA), então um ano novo entra sozinho.
+# O IBGE publica as estimativas até o fim de agosto; o DataSUS, sem data fixa
+# (o arquivo de 2025 saiu em outubro de 2025). O workflow
+# .github/workflows/atualizar-populacao.yaml roda este script de setembro a
+# novembro e abre um pull request quando a tabela muda.
+#
 # Os arquivos baixados ficam em data-raw/raw-populacao/ (ignorado pelo git).
-# Atualize uma vez por ano, quando sair uma nova estimativa: acrescente o ano
-# em `anos_datasus` ou `anos_ibge` e rode o script.
+# Variáveis de ambiente:
+#   BRAZILCRIME_USAR_CACHE=1 .. reaproveita os arquivos já baixados
+#   BRAZILCRIME_DADOS_URL ..... endereço das releases de dados, usado para
+#                               conferir os municípios da base (padrão: GitHub)
 
 local({
   options(timeout = 600)
   primeiro_ano <- 2015
-  anos_datasus <- 2015:2025
-  anos_ibge <- c(2015:2021, 2024:2026)  # estimativas; 2022 vem do Censo
+  usar_cache <- identical(Sys.getenv("BRAZILCRIME_USAR_CACHE"), "1")
   dir_bruto <- "data-raw/raw-populacao"
   dir.create(dir_bruto, showWarnings = FALSE)
 
   baixar <- function(url, destino) {
-    if (!file.exists(destino)) {
+    if (!usar_cache || !file.exists(destino)) {
       message("Baixando ", url)
       utils::download.file(url, destino, mode = "wb", quiet = TRUE)
     }
     destino
   }
 
+  # ---- Anos disponíveis -------------------------------------------------------
+  ftp_datasus <- "ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/"
+  lista <- readLines(ftp_datasus, warn = FALSE)
+  anos_datasus <- 2000 + as.integer(
+    sub(".*POPSBR(\\d{2})\\.zip$", "\\1", grep("POPSBR\\d{2}\\.zip$", lista, value = TRUE))
+  )
+  anos_datasus <- sort(anos_datasus[anos_datasus >= primeiro_ano])
+
+  periodos <- jsonlite::fromJSON(
+    "https://servicodados.ibge.gov.br/api/v3/agregados/6579/periodos"
+  )
+  anos_ibge <- sort(as.integer(periodos$id))
+  # 2022 vem do Censo (tabela 4714)
+  anos_ibge <- anos_ibge[anos_ibge >= primeiro_ano & anos_ibge != 2022]
+  message("Anos no DataSUS: ", paste(range(anos_datasus), collapse = "-"),
+          "; no IBGE: ", paste(anos_ibge, collapse = ", "))
+
   # ---- DataSUS / Ripsa -------------------------------------------------------
   ler_datasus <- function(ano) {
     nome <- sprintf("POPSBR%02d.zip", ano %% 100)
     zip <- baixar(
-      paste0("ftp://ftp.datasus.gov.br/dissemin/publicos/IBGE/POPSVS/", nome),
+      paste0(ftp_datasus, nome),
       file.path(dir_bruto, nome)
     )
     dbf <- utils::unzip(zip, exdir = tempdir())
@@ -63,7 +88,7 @@ local({
     url <- sprintf("https://apisidra.ibge.gov.br/values/t/%d/%s/all/v/%d/p/%s",
                    tabela, nivel, variavel, paste(anos, collapse = ","))
     destino <- file.path(dir_bruto, arquivo)
-    if (!file.exists(destino)) {
+    if (!usar_cache || !file.exists(destino)) {
       message("Baixando ", url)
       writeLines(readLines(url, warn = FALSE, encoding = "UTF-8"), destino,
                  useBytes = TRUE)
@@ -126,10 +151,32 @@ local({
   rownames(pop) <- NULL
 
   # ---- Validação ---------------------------------------------------------------
-  dados <- new.env()
-  load("R/sysdata.rda", envir = dados)
-  cod_base <- unique(stats::na.omit(dados$sinesp_vde_data$cod_ibge))
-  sem_pop <- setdiff(cod_base, pop$cod_ibge)
+  # Todo município da base precisa ter população. Os códigos vêm da release de
+  # dados local mais recente (data-raw/release/) ou, se não houver, da
+  # publicada no GitHub.
+  codigos_da_base <- function() {
+    locais <- sort(list.files("data-raw/release", "^dados-", full.names = TRUE))
+    if (length(locais) > 0) {
+      pasta <- locais[length(locais)]
+      arquivos <- list.files(pasta, "^sinesp_vde_\\d{4}\\.rds$", full.names = TRUE)
+    } else {
+      base_url <- Sys.getenv("BRAZILCRIME_DADOS_URL",
+                             "https://github.com/GiovanniVargette/BrazilCrime/releases")
+      manifesto <- utils::read.csv(paste0(base_url, "/download/dados/manifesto.csv"))
+      anos <- manifesto[grepl("^sinesp_vde_\\d{4}\\.rds$", manifesto$arquivo), ]
+      arquivos <- vapply(seq_len(nrow(anos)), function(i) {
+        destino <- file.path(tempdir(), anos$arquivo[i])
+        utils::download.file(
+          paste0(base_url, "/download/", anos$versao[i], "/", anos$arquivo[i]),
+          destino, mode = "wb", quiet = TRUE
+        )
+        destino
+      }, character(1))
+    }
+    stopifnot(length(arquivos) > 0)
+    unique(unlist(lapply(arquivos, function(a) stats::na.omit(readRDS(a)$cod_ibge))))
+  }
+  sem_pop <- setdiff(codigos_da_base(), pop$cod_ibge)
   stopifnot(
     !anyNA(pop$uf),
     !anyDuplicated(pop[c("fonte", "nivel", "uf", "cod_ibge", "ano")]),
