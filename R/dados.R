@@ -1,8 +1,8 @@
 # Acesso à base completa, publicada em releases do GitHub.
 #
 # Cada extração da fonte é uma release com a etiqueta "dados-AAAA-MM-DD", com
-# um arquivo .rds por ano, os metadados (sinesp_vde_meta.rds) e um manifesto
-# com o md5 de cada arquivo. A release fixa "dados" guarda o manifesto da
+# um arquivo .rds por ano, os metadados (sinesp_vde_meta.rds), a tabela de
+# população (sinesp_vde_pop.rds) e um manifesto com o md5 de cada arquivo. A release fixa "dados" guarda o manifesto da
 # versão mais recente. Os arquivos baixados ficam no cache do usuário
 # (tools::R_user_dir()), uma pasta por versão; só as versões mais recentes
 # são mantidas.
@@ -166,6 +166,14 @@ ler_meta <- function(v) {
   meta <- ler_arquivo(v, "sinesp_vde_meta.rds")
   if (is.null(meta)) return(aviso_sem_dados(paste("metadata of", v$versao)))
   meta
+}
+
+# Tabela de população da versão. NULL, com mensagem, se falhar.
+ler_pop <- function(v) {
+  if (v$versao == "amostra") return(sinesp_vde_amostra$pop)
+  pop <- ler_arquivo(v, "sinesp_vde_pop.rds")
+  if (is.null(pop)) return(aviso_sem_dados(paste("population of", v$versao)))
+  pop
 }
 
 # Linhas dos anos pedidos. NULL, com mensagem, se algum arquivo falhar.

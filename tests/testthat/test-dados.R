@@ -101,3 +101,22 @@ test_that("the sample works offline", {
   )
   expect_equal(sinesp_vde_info("amostra")$versao, "amostra")
 })
+
+test_that("each version has its own population table", {
+  com_release(function(pasta, cache) {
+    pop <- BrazilCrime:::sinesp_vde_amostra$pop
+    revisada <- pop
+    revisada$populacao <- revisada$populacao * 2L
+    criar_release(pasta, "dados-2020-01-01", pop = pop)
+    criar_release(pasta, "dados-2020-02-01", pop = revisada)
+    populacao <- function(versao) {
+      suppressMessages(get_sinesp_vde_data(
+        state = "AC", typology = "Homic\u00eddio doloso", year = 2015,
+        granularity = "year", pop_source = "datasus", data_version = versao
+      ))$populacao
+    }
+    expect_equal(populacao("dados-2020-02-01"), populacao("dados-2020-01-01") * 2L)
+    expect_equal(nrow(sinesp_vde_pop("dados-2020-01-01")), nrow(pop))
+    expect_equal(sinesp_vde_pop("dados-2020-02-01")$populacao, revisada$populacao)
+  })
+})

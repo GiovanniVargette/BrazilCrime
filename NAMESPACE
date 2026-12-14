@@ -5,6 +5,7 @@ export(get_sinesp_vde_data)
 export(get_sinesp_vde_mvi)
 export(sinesp_vde_cache)
 export(sinesp_vde_info)
+export(sinesp_vde_pop)
 importFrom(stats,
   setNames,
   ts

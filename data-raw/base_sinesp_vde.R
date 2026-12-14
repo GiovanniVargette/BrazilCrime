@@ -1,12 +1,13 @@
-# Atualização da base do Sinesp VDE embutida no pacote.
+# Atualização da base do Sinesp VDE, publicada como release de dados.
 #
 # Uso (a partir da raiz do pacote):
 #   Rscript data-raw/base_sinesp_vde.R
 #
 # O script baixa as planilhas anuais do Ministério da Justiça, valida o
 # conteúdo, acrescenta o código IBGE dos municípios, troca por NA os zeros dos
-# períodos indisponíveis (data-raw/notas_metodologicas.R) e, se as planilhas
-# mudaram desde a última release, grava (data-raw/publicar_dados.R):
+# períodos indisponíveis (data-raw/notas_metodologicas.R), monta a tabela de
+# população (data-raw/populacao.R) e, se as planilhas ou a população mudaram
+# desde a última release, grava (data-raw/publicar_dados.R):
 #   - data-raw/release/<etiqueta>/ .. arquivos da release de dados
 #   - R/sysdata.rda ................. amostra do Acre e cópias internas do
 #                                     dicionário e das notas
@@ -21,8 +22,6 @@
 #   BRAZILCRIME_USAR_CACHE=1 .. reaproveita as planilhas já baixadas
 #   BRAZILCRIME_FORCAR=1 ...... grava mesmo sem mudança nas planilhas
 #   BRAZILCRIME_DADOS_URL ..... endereço das releases (padrão: GitHub)
-#   - data/sinesp_vde_pop.rda ....... população por município e UF (gravada
-#                                     por data-raw/populacao.R, uma vez por ano)
 #
 # Arquivos de apoio mantidos à mão em data-raw/:
 #   - dicionario_indicadores.csv .... classificação de cada evento
@@ -307,18 +306,43 @@ sinesp_vde_meta <- list(
   )
 )
 
-# Publica sempre que o conteúdo mudar (o Ministério corrige meses já
-# publicados sem alterar o número de linhas). A comparação é com a assinatura
-# do manifesto da release mais recente.
-assinatura <- rlang::hash(paste(sinesp_vde_meta$arquivos$sha256, collapse = ""))
 url_releases <- Sys.getenv(
   "BRAZILCRIME_DADOS_URL",
   "https://github.com/GiovanniVargette/BrazilCrime/releases"
 )
-publicada <- tryCatch(
-  utils::read.csv(paste0(url_releases, "/download/dados/manifesto.csv"))$assinatura[1],
-  error = function(e) NA_character_, warning = function(w) NA_character_
+manifesto_publicado <- tryCatch(
+  utils::read.csv(paste0(url_releases, "/download/dados/manifesto.csv")),
+  error = function(e) NULL, warning = function(w) NULL
 )
+
+# População. Se as fontes estiverem fora do ar, repete a da última release,
+# para não atrasar a publicação dos dados do mês.
+source("data-raw/populacao.R", encoding = "UTF-8")
+sinesp_vde_pop <- tryCatch(
+  montar_populacao(unique(na.omit(sinesp_vde_data$cod_ibge))),
+  error = function(e) {
+    message("Falha ao montar a população (", conditionMessage(e), "); ",
+            "repetindo a da última release.")
+    stopifnot("Sem release anterior com população" = !is.null(manifesto_publicado))
+    destino <- tempfile(fileext = ".rds")
+    utils::download.file(
+      paste0(url_releases, "/download/", manifesto_publicado$versao[1],
+             "/sinesp_vde_pop.rds"),
+      destino, mode = "wb", quiet = TRUE
+    )
+    readRDS(destino)
+  }
+)
+sinesp_vde_meta$populacao <- resumo_populacao(sinesp_vde_pop)
+
+# Publica sempre que o conteúdo mudar (o Ministério corrige meses já
+# publicados sem alterar o número de linhas; o IBGE e o DataSUS publicam e
+# revisam estimativas). A comparação é com a assinatura do manifesto da
+# release mais recente.
+assinatura <- rlang::hash(paste(c(sinesp_vde_meta$arquivos$sha256,
+                                  rlang::hash(as.data.frame(sinesp_vde_pop))),
+                                collapse = ""))
+publicada <- if (is.null(manifesto_publicado)) NA else manifesto_publicado$assinatura[1]
 mudou <- is.na(publicada) || publicada != assinatura
 
 if (mudou || identical(Sys.getenv("BRAZILCRIME_FORCAR"), "1")) {
@@ -327,7 +351,8 @@ if (mudou || identical(Sys.getenv("BRAZILCRIME_FORCAR"), "1")) {
   notas <- ler_notas(sinesp_vde_data, dicionario)
   ajustada <- aplicar_notas(sinesp_vde_data, sinesp_vde_cobertura, notas)
   sinesp_vde_meta$cobertura <- ajustada$cobertura
-  publicar_dados(ajustada$base, sinesp_vde_meta, dicionario, notas, assinatura)
+  publicar_dados(ajustada$base, sinesp_vde_meta, dicionario, notas,
+                 sinesp_vde_pop, assinatura)
 
   log_arquivo <- "data-raw/log_extracao.csv"
   log_anterior <- if (file.exists(log_arquivo)) read.csv(log_arquivo) else NULL
@@ -342,5 +367,5 @@ if (mudou || identical(Sys.getenv("BRAZILCRIME_FORCAR"), "1")) {
   message("Base atualizada até ", registro$periodo_fim)
 } else {
   unlink("data-raw/release/NOVA")
-  message("Planilhas da fonte idênticas às da última release; nada a publicar.")
+  message("Planilhas e população idênticas às da última release; nada a publicar.")
 }

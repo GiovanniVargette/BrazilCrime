@@ -1,9 +1,10 @@
 # Atualiza todo mês a base do Sinesp VDE usada pelo pacote.
 #
-# Baixa as planilhas do Ministério da Justiça e, se mudaram desde a última
-# release de dados, publica uma release nova com a etiqueta "dados-AAAA-MM-DD"
-# e atualiza o manifesto da release fixa "dados", que aponta para a versão
-# mais recente. O código do pacote não muda: nenhum commit é feito.
+# Baixa as planilhas do Ministério da Justiça e as estimativas de população
+# (DataSUS e IBGE) e, se alguma mudou desde a última release de dados, publica
+# uma release nova com a etiqueta "dados-AAAA-MM-DD" e atualiza o manifesto da
+# release fixa "dados", que aponta para a versão mais recente. O código do
+# pacote não muda: nenhum commit é feito.
 #
 # Também pode ser executado à mão, na aba Actions, com a opção de forçar a
 # publicação mesmo sem mudança nas planilhas.
@@ -40,6 +41,7 @@ jobs:
         with:
           packages: |
             any::dplyr
+            any::foreign
             any::readxl
             any::jsonlite
             any::openssl

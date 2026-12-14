@@ -38,7 +38,7 @@ that year (a value below 12 means the year is incomplete).}
 
 \item{pop_source}{Population used to compute rates: \code{NULL} (default, no
 rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and rates}
-and \link{sinesp_vde_pop}.}
+and \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}.}
 
 \item{data_version}{Copy of the database: \code{"latest"} (default), a version
 such as \code{"dados-2026-12-10"}, or \code{"amostra"} for the sample bundled with
@@ -110,7 +110,9 @@ from those of the Federal Police and the Federal Highway Police; \code{arma},
 
 \strong{Population and rates.} With \code{pop_source}, the result gains the columns
 \code{populacao}, \code{pop_ano} and \code{taxa_100mil} (\code{valor} per 100,000 inhabitants),
-using the population in \link{sinesp_vde_pop}. It also gains
+using the population in \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}. The population table is part
+of each dated copy of the database, so \code{data_version} fixes the counts and
+the population used in the rates. The result also gains
 \code{populacao_feminina}, \code{populacao_masculina}, \code{taxa_feminina_100mil}
 (\code{feminino} per 100,000 women) and \code{taxa_masculina_100mil} (\code{masculino}
 per 100,000 men). Only \code{"datasus"} has population by sex, and only victim
@@ -142,7 +144,7 @@ occurrences, kg...; see \code{unidade}).
 }
 To compute the rate of a state from municipal indicators, add up all its
 rows (including those of unknown municipality) and divide by the population
-of the state in \link{sinesp_vde_pop}, not by the sum of the municipalities
+of the state in \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}, not by the sum of the municipalities
 present in the result.
 
 Names given in \code{state}, \code{city}, \code{category} and \code{typology} are matched
@@ -169,5 +171,5 @@ if (interactive()) {
 }
 \seealso{
 \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}, \code{\link[=sinesp_vde_cache]{sinesp_vde_cache()}},
-\link{sinesp_vde_dicionario}, \link{sinesp_vde_notas}, \link{sinesp_vde_pop}
+\link{sinesp_vde_dicionario}, \link{sinesp_vde_notas}, \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}
 }

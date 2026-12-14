@@ -1,6 +1,9 @@
-# Grava no pacote a tabela de população usada para calcular taxas.
+# Monta a tabela de população publicada em cada release de dados.
 #
-# Uso (a partir da raiz do pacote):
+# Define montar_populacao(), chamada todo mês por base_sinesp_vde.R: a tabela
+# vai para a release como sinesp_vde_pop.rds e é lida por sinesp_vde_pop() e
+# pelas taxas de get_sinesp_vde_data(). Para só conferir a tabela, a partir da
+# raiz do pacote:
 #   Rscript data-raw/populacao.R
 #
 # Fontes (totais por ano; na fonte "datasus", também por sexo):
@@ -18,19 +21,18 @@
 # publica para a UF ("ibge").
 #
 # Os anos disponíveis são lidos nas próprias fontes (diretório do DataSUS e
-# lista de períodos da tabela 6579 do SIDRA), então um ano novo entra sozinho.
-# O IBGE publica as estimativas até o fim de agosto; o DataSUS, sem data fixa
-# (o arquivo de 2025 saiu em outubro de 2025). O workflow
-# .github/workflows/atualizar-populacao.yaml roda este script de setembro a
-# novembro e abre um pull request quando a tabela muda.
+# lista de períodos da tabela 6579 do SIDRA), e os arquivos são baixados de
+# novo a cada execução: anos novos e revisões entram na release seguinte. O
+# IBGE publica as estimativas até o fim de agosto; o DataSUS, sem data fixa
+# (o arquivo de 2025 saiu em 29 de outubro de 2025).
 #
 # Os arquivos baixados ficam em data-raw/raw-populacao/ (ignorado pelo git).
 # Variáveis de ambiente:
 #   BRAZILCRIME_USAR_CACHE=1 .. reaproveita os arquivos já baixados
-#   BRAZILCRIME_DADOS_URL ..... endereço das releases de dados, usado para
-#                               conferir os municípios da base (padrão: GitHub)
 
-local({
+# `codigos_base`: códigos IBGE dos municípios da base; todos precisam ter
+# população.
+montar_populacao <- function(codigos_base) {
   options(timeout = 600)
   primeiro_ano <- 2015
   usar_cache <- identical(Sys.getenv("BRAZILCRIME_USAR_CACHE"), "1")
@@ -151,32 +153,7 @@ local({
   rownames(pop) <- NULL
 
   # ---- Validação ---------------------------------------------------------------
-  # Todo município da base precisa ter população. Os códigos vêm da release de
-  # dados local mais recente (data-raw/release/) ou, se não houver, da
-  # publicada no GitHub.
-  codigos_da_base <- function() {
-    locais <- sort(list.files("data-raw/release", "^dados-", full.names = TRUE))
-    if (length(locais) > 0) {
-      pasta <- locais[length(locais)]
-      arquivos <- list.files(pasta, "^sinesp_vde_\\d{4}\\.rds$", full.names = TRUE)
-    } else {
-      base_url <- Sys.getenv("BRAZILCRIME_DADOS_URL",
-                             "https://github.com/GiovanniVargette/BrazilCrime/releases")
-      manifesto <- utils::read.csv(paste0(base_url, "/download/dados/manifesto.csv"))
-      anos <- manifesto[grepl("^sinesp_vde_\\d{4}\\.rds$", manifesto$arquivo), ]
-      arquivos <- vapply(seq_len(nrow(anos)), function(i) {
-        destino <- file.path(tempdir(), anos$arquivo[i])
-        utils::download.file(
-          paste0(base_url, "/download/", anos$versao[i], "/", anos$arquivo[i]),
-          destino, mode = "wb", quiet = TRUE
-        )
-        destino
-      }, character(1))
-    }
-    stopifnot(length(arquivos) > 0)
-    unique(unlist(lapply(arquivos, function(a) stats::na.omit(readRDS(a)$cod_ibge))))
-  }
-  sem_pop <- setdiff(codigos_da_base(), pop$cod_ibge)
+  sem_pop <- setdiff(codigos_base, pop$cod_ibge)
   stopifnot(
     !anyNA(pop$uf),
     !anyDuplicated(pop[c("fonte", "nivel", "uf", "cod_ibge", "ano")]),
@@ -195,10 +172,26 @@ local({
   stopifnot(nrow(confere) == nrow(soma),
             all(abs(confere$populacao.x / confere$populacao.y - 1) < 0.001))
 
-  # Só em data/: as funções leem BrazilCrime::sinesp_vde_pop, sem cópia
-  # interna, para não aumentar o tamanho do pacote.
-  sinesp_vde_pop <- dplyr::as_tibble(pop)
-  save(sinesp_vde_pop, file = "data/sinesp_vde_pop.rda",
-       compress = "xz", version = 3)
-  message("Tabela de população gravada: ", nrow(sinesp_vde_pop), " linhas.")
-})
+  message("Tabela de população montada: ", nrow(pop), " linhas.")
+  dplyr::as_tibble(pop)
+}
+
+# Anos de cada fonte, guardados em sinesp_vde_info()$populacao
+resumo_populacao <- function(pop) {
+  r <- aggregate(ano ~ fonte, pop, function(x) c(min(x), max(x)))
+  data.frame(fonte = r$fonte, ano_inicio = as.integer(r$ano[, 1]),
+             ano_fim = as.integer(r$ano[, 2]))
+}
+
+# Execução direta: confere os municípios contra a release local mais recente
+# e mostra os anos de cada fonte.
+if (sys.nframe() == 0L) {
+  locais <- sort(list.files("data-raw/release", "^dados-", full.names = TRUE))
+  stopifnot("Nenhuma release em data-raw/release" = length(locais) > 0)
+  arquivos <- list.files(locais[length(locais)], "^sinesp_vde_\\d{4}\\.rds$",
+                         full.names = TRUE)
+  codigos <- unique(unlist(lapply(arquivos, function(a) {
+    stats::na.omit(readRDS(a)$cod_ibge)
+  })))
+  print(resumo_populacao(montar_populacao(codigos)))
+}

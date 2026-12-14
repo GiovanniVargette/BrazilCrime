@@ -41,7 +41,7 @@
 #'   the package.
 #' @param pop_source Population used to compute rates: `NULL` (default, no
 #'   rates), `"datasus"` or `"ibge"`. See the section *Population and rates*
-#'   and [sinesp_vde_pop].
+#'   and [sinesp_vde_pop()].
 #'
 #' @details
 #' **Counting unit.** Each indicator is counted in a different unit and stores
@@ -79,7 +79,9 @@
 #'
 #' **Population and rates.** With `pop_source`, the result gains the columns
 #' `populacao`, `pop_ano` and `taxa_100mil` (`valor` per 100,000 inhabitants),
-#' using the population in [sinesp_vde_pop]. It also gains
+#' using the population in [sinesp_vde_pop()]. The population table is part
+#' of each dated copy of the database, so `data_version` fixes the counts and
+#' the population used in the rates. The result also gains
 #' `populacao_feminina`, `populacao_masculina`, `taxa_feminina_100mil`
 #' (`feminino` per 100,000 women) and `taxa_masculina_100mil` (`masculino`
 #' per 100,000 men). Only `"datasus"` has population by sex, and only victim
@@ -111,7 +113,7 @@
 #' }
 #' To compute the rate of a state from municipal indicators, add up all its
 #' rows (including those of unknown municipality) and divide by the population
-#' of the state in [sinesp_vde_pop], not by the sum of the municipalities
+#' of the state in [sinesp_vde_pop()], not by the sum of the municipalities
 #' present in the result.
 #'
 #' Names given in `state`, `city`, `category` and `typology` are matched
@@ -125,7 +127,7 @@
 #'   `categoria`, `unidade`, `valor` and `nivel_territorial`.
 #'
 #' @seealso [sinesp_vde_info()], [sinesp_vde_cache()],
-#'   [sinesp_vde_dicionario], [sinesp_vde_notas], [sinesp_vde_pop]
+#'   [sinesp_vde_dicionario], [sinesp_vde_notas], [sinesp_vde_pop()]
 #'
 #' @examples
 #' # sample bundled with the package (Acre), works offline
@@ -251,7 +253,9 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
   }
 
   if (!is.null(pop_source)) {
-    df <- add_population(df, pop_source)
+    pop <- ler_pop(v)
+    if (is.null(pop)) return(invisible(NULL))
+    df <- add_population(df, pop_source, pop)
   }
 
   incompletas <- incomplete_series(df, series, year, meta)
@@ -346,6 +350,8 @@ population_message <- function(df, pop_source, granularity) {
 #'     together (`meses_com_linhas_somadas`).}
 #'   \item{dicionario, notas}{The [sinesp_vde_dicionario] and
 #'     [sinesp_vde_notas] used to build the copy.}
+#'   \item{populacao}{Data frame with the years of population of each source
+#'     in the copy (see [sinesp_vde_pop()]).}
 #' }
 #' @examples
 #' sinesp_vde_info("amostra")$periodo_fim
@@ -415,8 +421,7 @@ applicable_notes <- function(df, series, year, notas) {
 # população do município; as demais (UF e polícias federais), a da UF; linhas
 # de município não informado ficam sem população. Anos sem população na fonte
 # usam o ano anterior mais recente, registrado em `pop_ano`.
-add_population <- function(df, fonte) {
-  pop <- BrazilCrime::sinesp_vde_pop
+add_population <- function(df, fonte, pop) {
   pop <- pop[pop$fonte == fonte, , drop = FALSE]
   municipal <- df$nivel_territorial == "municipio"
   chave_pop <- ifelse(pop$nivel == "municipio", pop$cod_ibge, pop$uf)

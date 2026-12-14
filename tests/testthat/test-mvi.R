@@ -50,7 +50,7 @@ test_that("monthly totals add up to the yearly total", {
 
 test_that("rates use the population of the state or municipality", {
   m <- mvi(state = "AC", year = 2022, pop_source = "datasus")
-  pop <- BrazilCrime::sinesp_vde_pop
+  pop <- suppressMessages(sinesp_vde_pop())
   esperado <- pop$populacao[pop$fonte == "datasus" & pop$nivel == "uf" &
                               pop$uf == "AC" & pop$ano == 2022]
   expect_equal(m$taxa_100mil, m$valor / esperado * 1e5)

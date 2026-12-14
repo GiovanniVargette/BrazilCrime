@@ -35,8 +35,9 @@
   períodos indisponíveis.
 * Novo argumento `pop_source` em `get_sinesp_vde_data()`: acrescenta
   população e taxa por 100 mil habitantes, com população do DataSUS/Ripsa
-  (`"datasus"`) ou do IBGE (`"ibge"`). As populações ficam no novo conjunto de
-  dados `sinesp_vde_pop`.
+  (`"datasus"`) ou do IBGE (`"ibge"`). A nova função `sinesp_vde_pop()` devolve
+  a tabela de população, que faz parte de cada versão da base: com o mesmo
+  `data_version`, contagens e população não mudam.
 * Com `pop_source = "datasus"`, também taxas por 100 mil mulheres e por 100 mil
   homens (`taxa_feminina_100mil`, `taxa_masculina_100mil`).
 * Nova função `get_sinesp_vde_mvi()`: mortes violentas intencionais (MVI) por

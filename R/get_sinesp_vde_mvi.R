@@ -45,7 +45,7 @@
 #'   `"notas"` list incomplete series and methodological notes of the
 #'   components, as in [get_sinesp_vde_data()].
 #'
-#' @seealso [get_sinesp_vde_data()], [sinesp_vde_pop]
+#' @seealso [get_sinesp_vde_data()], [sinesp_vde_pop()]
 #'
 #' @examples
 #' # sample bundled with the package (Acre), works offline
@@ -138,7 +138,9 @@ get_sinesp_vde_mvi <- function(state = "all", city = "all", year = "all",
   if (!is.null(pop_source)) {
     out$nivel_territorial <- level
     if (level == "uf") out$cod_ibge <- NA_integer_
-    out <- add_population(out, pop_source)
+    pop <- ler_pop(resolver_versao(data_version))
+    if (is.null(pop)) return(invisible(NULL))
+    out <- add_population(out, pop_source, pop)
     out$nivel_territorial <- NULL
     if (level == "uf") out$cod_ibge <- NULL
     population_message(out, pop_source, granularity)

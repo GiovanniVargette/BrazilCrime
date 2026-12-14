@@ -34,6 +34,8 @@ number of months in which repeated rows of the source were added
 together (\code{meses_com_linhas_somadas}).}
 \item{dicionario, notas}{The \link{sinesp_vde_dicionario} and
 \link{sinesp_vde_notas} used to build the copy.}
+\item{populacao}{Data frame with the years of population of each source
+in the copy (see \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}).}
 }
 }
 \description{

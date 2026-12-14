@@ -71,7 +71,8 @@ info$arquivos      # endereço e hash de cada planilha anual
 
 Por padrão (`data_version = "latest"`), a função usa a cópia mais recente. Para
 refazer uma análise com os mesmos dados, registre a versão informada na
-mensagem da consulta e passe-a em `data_version`:
+mensagem da consulta e passe-a em `data_version`. A versão fixa as contagens e
+a população usada nas taxas:
 
 ```r
 dados <- get_sinesp_vde_data(state = "PE", data_version = "dados-2026-12-10")
@@ -161,7 +162,11 @@ recife <- get_sinesp_vde_data(
 )
 ```
 
-Há duas fontes de população, guardadas em `sinesp_vde_pop`:
+A população faz parte de cada versão da base e pode ser consultada com
+`sinesp_vde_pop()`. A atualização mensal baixa de novo as estimativas, então
+anos novos (o IBGE publica as suas até o fim de agosto; o DataSUS, sem data
+fixa) e revisões entram na versão seguinte, e `data_version` fixa também a
+população usada nas taxas. Há duas fontes:
 
 - `"datasus"` (recomendada para séries): estimativas municipais revisadas pelo
   Ministério da Saúde (Ripsa) depois do Censo 2022, compatíveis com as projeções
@@ -189,7 +194,7 @@ estimativas municipais por sexo, e essas colunas ficam `NA`.
 
 Para a taxa de um estado a partir de indicadores municipais, some todas as
 linhas do estado, inclusive as de município não informado, e divida pela
-população da UF em `sinesp_vde_pop`.
+população da UF em `sinesp_vde_pop()`.
 
 ### Mortes violentas intencionais
 

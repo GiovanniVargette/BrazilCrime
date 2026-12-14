@@ -19,7 +19,8 @@ base_completa <- function() {
 }
 
 # Cria uma release de teste em `pasta` a partir da amostra do pacote
-criar_release <- function(pasta, versao, anos = 2015:2016) {
+criar_release <- function(pasta, versao, anos = 2015:2016,
+                          pop = BrazilCrime:::sinesp_vde_amostra$pop) {
   amostra <- BrazilCrime:::sinesp_vde_amostra
   destino <- file.path(pasta, "download", versao)
   dir.create(destino, recursive = TRUE)
@@ -33,9 +34,11 @@ criar_release <- function(pasta, versao, anos = 2015:2016) {
   meta$versao <- versao
   meta$anos <- anos
   saveRDS(meta, file.path(destino, "sinesp_vde_meta.rds"))
-  caminhos <- file.path(destino, c(arquivos, "sinesp_vde_meta.rds"))
+  saveRDS(pop, file.path(destino, "sinesp_vde_pop.rds"))
+  caminhos <- file.path(destino, c(arquivos, "sinesp_vde_meta.rds",
+                                   "sinesp_vde_pop.rds"))
   manifesto <- data.frame(versao = versao, arquivo = basename(caminhos),
-                          ano = c(anos, NA), md5 = unname(tools::md5sum(caminhos)))
+                          ano = c(anos, NA, NA), md5 = unname(tools::md5sum(caminhos)))
   utils::write.csv(manifesto, file.path(destino, "manifesto.csv"),
                    row.names = FALSE)
   dir.create(file.path(pasta, "download", "dados"), showWarnings = FALSE)

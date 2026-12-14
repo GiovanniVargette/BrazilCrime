@@ -30,7 +30,7 @@ municipalities (CVLI). Selecting \code{city} implies \code{"municipio"}.}
 
 \item{pop_source}{Population used to compute rates: \code{NULL} (default, no
 rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and rates}
-and \link{sinesp_vde_pop}.}
+and \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}.}
 
 \item{data_version}{Copy of the database: \code{"latest"} (default), a version
 such as \code{"dados-2026-12-10"}, or \code{"amostra"} for the sample bundled with
@@ -96,5 +96,5 @@ if (interactive()) {
 }
 }
 \seealso{
-\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}, \link{sinesp_vde_pop}
+\code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}, \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}
 }
