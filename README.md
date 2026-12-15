@@ -1,4 +1,4 @@
-# BrazilCrime
+# BrazilCrime <img src="man/figures/logo.png" align="right" height="139" alt="Logo do BrazilCrime" />
 
 <!-- badges: start -->
 [![NPM](https://img.shields.io/npm/l/react)](https://github.com/GiovanniVargette/BrazilCrime/blob/master/LICENSE) 
