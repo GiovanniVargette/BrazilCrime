@@ -1,0 +1,32 @@
+evento,categoria,unidade,coluna_contagem,nivel_territorial,desagregacoes
+Apreensão de Cocaína,drogas,kg,total_peso,uf,abrangencia
+Apreensão de Maconha,drogas,kg,total_peso,uf,abrangencia
+Tráfico de drogas,drogas,ocorrências,total,uf,abrangencia
+Arma de Fogo Apreendida,arma de fogo,armas,total,uf,arma; abrangencia
+Feminicídio,vitimas,vítimas,total_vitima,municipio,sexo
+Homicídio doloso,vitimas,vítimas,total_vitima,municipio,sexo
+Lesão corporal seguida de morte,vitimas,vítimas,total_vitima,municipio,sexo
+Morte no trânsito ou em decorrência dele (exceto homicídio doloso),vitimas,vítimas,total_vitima,municipio,sexo
+Mortes no trânsito,vitimas,vítimas,total_vitima,municipio,sexo; abrangencia
+Mortes a esclarecer (sem indício de crime),vitimas,vítimas,total_vitima,municipio,sexo
+Roubo seguido de morte (latrocínio),vitimas,vítimas,total_vitima,municipio,sexo
+Suicídio,vitimas,vítimas,total_vitima,municipio,sexo
+Tentativa de homicídio,vitimas,vítimas,total_vitima,municipio,sexo
+Tentativa de feminicídio,vitimas,vítimas,total_vitima,municipio,sexo
+Estupro,vitimas,vítimas,total_vitima,uf,sexo
+Estupro de vulnerável,vitimas,vítimas,total_vitima,uf,sexo
+Morte por intervenção de Agente do Estado,vitimas,vítimas,total_vitima,uf,sexo; abrangencia
+Furto de veículo,ocorrencias,ocorrências,total,uf,abrangencia
+Roubo a instituição financeira,ocorrencias,ocorrências,total,uf,abrangencia
+Roubo de carga,ocorrencias,ocorrências,total,uf,abrangencia
+Roubo de veículo,ocorrencias,ocorrências,total,uf,abrangencia
+Pessoa Desaparecida,desaparecidos/localizados,pessoas,total_vitima,uf,sexo; faixa_etaria
+Pessoa Localizada,desaparecidos/localizados,pessoas,total_vitima,uf,sexo; faixa_etaria
+Mandado de prisão cumprido,mandado de prisao cumprido,mandados,total,municipio,abrangencia
+Morte de Agente do Estado,profissionais de seguranca,vítimas,total_vitima,uf,sexo; agente; abrangencia
+Suicídio de Agente do Estado,profissionais de seguranca,vítimas,total_vitima,uf,sexo; agente; abrangencia
+Atendimento pré-hospitalar,bombeiros,atendimentos,total,uf,
+Busca e salvamento,bombeiros,ocorrências,total,uf,
+Combate a incêndios,bombeiros,ocorrências,total,uf,
+Emissão de Alvarás de licença,bombeiros,alvarás,total,uf,
+Realização de vistorias,bombeiros,vistorias,total,uf,

@@ -8,197 +8,250 @@
 <!-- badges: end -->
 
 
-## Roadmap de desenvolvimento
+O BrazilCrime dá acesso, em R, aos dados de segurança pública do Sinesp VDE
+(Validador de Dados Estatísticos), publicados pelo Ministério da Justiça e
+Segurança Pública, por unidade da federação e, para parte dos indicadores, por
+município.
 
-- [X]  Inclusão de shapes dos estados e argumento booleano para retornar dados espacializados;
+Além de reunir as planilhas anuais do Ministério em uma única tabela, o pacote:
 
-- [X]  Adicionar argumento booleano para retornar o formato da tabela diferente com o tidyr;
+- identifica os municípios pelo **código do IBGE**;
+- traz um **dicionário** com a unidade de contagem, a coluna em que a contagem
+  está e o nível territorial de cada indicador;
+- informa, em cada linha, se o dado é municipal ou um total estadual;
+- registra a **cobertura** de cada série por UF e avisa quando a consulta inclui
+  séries incompletas;
+- guarda **versões datadas** da base, para que uma análise possa ser refeita
+  com os mesmos dados;
+- reúne as **notas metodológicas** dos estados e avisa quando uma delas afeta a
+  série consultada;
+- soma as linhas repetidas da fonte.
 
-- [X]  Inclusão de argumento booleano para retornar o número de ocorrências a cada 100 mil habitantes (dados de projeções mensais provenientes das [projeções](https://www.ibge.gov.br/estatisticas/sociais/populacao/9109-projecao-da-populacao.html?=&t=downloads) do IBGE); 
+## Instalação
 
-- [X] Adicionar testes para as funções;
-
-- [X]  Adição da função que coleta os dados divulgados na plataforma [gov.br](https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023) disponibilizados pelo Ministério da Justiça (Sinesp-VDE); 
-
-- [X]  Subir versão inicial para o CRAN;
-
-- [ ] Incluir dados populacionais anuais por município e interpolar dados por mês para o argumento relative_values da função get_sinesp_vde_data; e
-
-- [ ] Adicionar microdados do SUS com estatísticas sobre violência (agressões).
-
-
-## Sobre o projeto
-
-A principal função do pacote BrazilCrime é disponibilizar de maneira acessível os dados sobre criminalidade e violência do Brasil, através da linguagem R.
-
-Para isso coleta-se as informações divulgadas pelo Sistema Nacional de Informações de Segurança Pública (Sinesp), órgao do Ministério da Justiça e Segurança Pública, esses dados são organizados em um data frame e disponibilizados ao usuário.
-
-Nessa primeira versão, temos disponível dados a partir de janeiro de 2015 até dezembro de 2022, em estratificação por unidade federativa, para as seguintes tipologias criminais: Estupro, Furto de Veículo, Homicídio Doloso, Lesão Corporal Seguida de Morte, Roubo a Insituição Financeira, Roubo de Carga, Roubo de Veículo, Roubo Seguido de Morte (Latrocínio) e Tentativa de Homicídio.
-
-
-
-# Instalação do Pacote
-
-Versão oficial no CRAN:
+Versão publicada no CRAN:
 
 ```r
 install.packages("BrazilCrime")
-library(BrazilCrime)
 ```
 
 Versão de desenvolvimento:
 
 ```r
-install.packages("devtools")
-devtools::install_github("GiovanniVargette/BrazilCrime")
+# install.packages("remotes")
+remotes::install_github("GiovanniVargette/BrazilCrime")
+```
+
+## De onde vêm os dados
+
+`get_sinesp_vde_data()` **não consulta o site do Ministério**: lê uma cópia
+datada da base. Todo mês, um job do GitHub Actions baixa as planilhas do
+Ministério e, se elas mudaram, publica uma cópia nova como
+[release do repositório](https://github.com/GiovanniVargette/BrazilCrime/releases),
+com a etiqueta `dados-AAAA-MM-DD`.
+
+A cópia não vem com o pacote: é baixada na primeira consulta (cerca de 4 MB
+para todos os anos; só os anos pedidos são baixados) e fica guardada no
+computador (`sinesp_vde_cache()` lista e apaga as cópias). Por isso, a versão do
+CRAN e a do GitHub leem os mesmos dados, atualizados todo mês, sem depender de
+uma nova versão do pacote.
+
+```r
 library(BrazilCrime)
+
+info <- sinesp_vde_info()
+info$versao        # versão da cópia, por exemplo "dados-2026-12-10"
+info$extraido_em   # data em que as planilhas foram baixadas
+info$periodo_fim   # último mês coberto
+info$cobertura     # primeiro e último mês com dado de cada série
+info$arquivos      # endereço e hash de cada planilha anual
 ```
 
+### Reprodutibilidade
 
-# Exemplos de uso das funções
-
-Baixar todos os dados do SINESP entre 2015 e 2022 com granularidade mensal.
+Por padrão (`data_version = "latest"`), a função usa a cópia mais recente. Para
+refazer uma análise com os mesmos dados, registre a versão informada na
+mensagem da consulta e passe-a em `data_version`. A versão fixa as contagens e
+a população usada nas taxas:
 
 ```r
-dados <- get_sinesp_data() 
+dados <- get_sinesp_vde_data(state = "PE", data_version = "dados-2026-12-10")
 ```
 
-Baixar todos os dados do SINESP entre 2015 e 2022 com granularidade anual.
+Todas as versões continuam disponíveis no GitHub.
+
+### Sem internet
+
+Sem conexão, a função usa a cópia mais recente já baixada; se não houver
+nenhuma, devolve `NULL` com uma mensagem. Uma amostra com os dados do Acre
+acompanha o pacote e funciona sem internet:
 
 ```r
-dados <- get_sinesp_data(granularity = 'year') 
+ac <- get_sinesp_vde_data(state = "AC", data_version = "amostra")
 ```
 
-Baixar todos os dados do SINESP de 2018 e 2019 sobre homicídio doloso para os 
-estados de São Paulo, Rio de Janeiro e Minas Gerais com granularidade mensal.
+O script que gera as cópias está em `data-raw/base_sinesp_vde.R`, e o job
+mensal em `.github/workflows/atualizar-dados.yaml`.
+
+## Uso
+
+Homicídios dolosos em três estados, por mês:
 
 ```r
-dados <- get_sinesp_data(state = c('RJ', 'SP', 'MG'),
-                         typology = 'Homicídio doloso',
-                         year = c(2018, 2019))
+dados <- get_sinesp_vde_data(
+  state = c("RJ", "SP", "MG"),
+  typology = "Homicídio doloso",
+  year = 2018:2019
+)
 ```
 
-#### Exemplo 1: Baixar os dados dos estados do Sul do Brasil sobre roubo de veículos para o ano de 2022 com granularidade anual e com os vetores espaciais das UFs.
+Os nomes são comparados sem diferenciar maiúsculas e acentos, e um valor que não
+existe na base gera erro em vez de um resultado vazio.
+
+Dados anuais de um município, pelo nome ou pelo código do IBGE:
 
 ```r
-data_sul <- get_sinesp_data(state = c('PR','SC','RS'),
-                            typology = 'Roubo de veículo',
-                            year = 2022,
-                            geom = T,
-                            granularity = 'year')
-
-# criar o mapa
-library(ggplot2)
-ggplot(data = data_sul) +
-  geom_sf(aes(fill = ocorrencias)) + 
-  theme_minimal() +
-  labs(title = "Mapa de Ocorrências",
-       subtitle = "Visualização espacial das ocorrências",
-       fill = "Qtd de ocorrências")
-```
-<img src="man/figures/figure.png" width="100%" />
-
-
-#### Exemplo 2: Taxa mensal de roubo de carga ocorridos em SP de 2015 a 2022
-
-```
-txroub_carg_SP_mensal_ts <- get_sinesp_data(state = 'sp', 
-                                            typology = 'roubo de carga',  
-                                            granularity = 'month', 
-                                            relative_values = TRUE)
-
-names(txroub_carg_SP_mensal_ts)
-
-
-# Transformar para objeto ts (time series)
-txroub_carg_SP_mensal_ts <- ts(txroub_carg_SP_mensal_ts[,8], 
-                               start = c(1, 2015),
-                               frequency = 12)
-
-# Estimando um modelo ARIMA pelo auto.arima 
-(mod_auto <- auto.arima(txroub_carg_SP_mensal_ts, 
-                        lambda = 0, # transf. log
-                        stepwise = TRUE, 
-                        trace = TRUE, 
-                        approximation = FALSE, 
-                        allowdrift = TRUE, 
-                        allowmean = TRUE,
-                        test = "kpss",
-                        ic = c("bic")))
-
-# Análise visual dos resíduos
-par(mfrow=c(2,2))
-plot(mod_auto$residuals, main="Resíduos", col=2)
-Acf(mod_auto$residuals, main="Resíduos", col=4)
-Acf((mod_auto$residuals)^2, main="Resíduos ao quadrado", col=4)
-plot(density(mod_auto$residuals,
-             kernel = c("gaussian")), 
-     main="Resíduos", col=6) 
-
-
-# Testes formais nos resíduos
-
-# Autocorrelação
-Box.test(mod_auto$residuals,
-         lag=4, 
-         type="Ljung-Box", 
-         fitdf=2) 
-
-Box.test(mod_auto$residuals,
-         lag=8, 
-         type="Ljung-Box", 
-         fitdf=2) 
-
-Box.test(mod_auto$residuals,
-         lag=12, 
-         type="Ljung-Box", 
-         fitdf=2)   
-
-# Heterocedasticidade condicional
-ArchTest(mod_auto$residuals, lags=4) 
-ArchTest(mod_auto$residuals, lags=8)
-ArchTest(mod_auto$residuals, lags=12) 
-
-# Normalidade
-shapiro.test(mod_auto$residuals)
-
-# Previsões
-forecast(mod_auto, h=24, level=95)
-
-autoplot(forecast(mod_auto, h=24, level=95))
+recife <- get_sinesp_vde_data(
+  city = 2611606,
+  typology = "Homicídio doloso",
+  granularity = "year"
+)
 ```
 
-<img src="man/figures/grafico.png" width="100%" />
+Com `granularity = "year"`, a coluna `n_meses` informa quantos meses compõem
+cada ano; valores abaixo de 12 indicam ano incompleto.
 
+### Qual coluna usar
 
+Cada indicador é contado em uma unidade e guarda a contagem em uma coluna
+diferente da fonte (`total_vitima`, `total` ou `total_peso`). A coluna `valor`
+traz sempre a contagem que vale para o indicador da linha, e `unidade` diz o que
+está sendo contado. O dicionário lista todos os indicadores:
 
-#### Exemplo 3: Roubo de carga a cada 100 mil habitantes por UF em 2022
-```
-q <- get_sinesp_data(
-  typology = 'roubo de carga',
-  granularity = 'year',
-  year = 2022,
-  relative_values = TRUE,
-  geom = TRUE)
-
-ggplot(data = q) +
-  geom_sf(aes(fill = ocorrencias_100k_hab), color = 'white') +
-  scale_fill_viridis_c(option = "plasma", na.value = "white", name = NULL) +  
-  labs(
-    title = "Roubos de Carga por 100 mil Habitantes em 2022",
-    fill = "Ocorrências por 100k Habitantes"
-  ) +
-  theme_minimal() +
-  theme(
-    legend.position = "bottom",            
-    legend.direction = "horizontal",         
-    legend.title = element_blank(),         
-    panel.grid = element_blank(),
-    plot.title = element_text(hjust = 0.5)
-  )
+```r
+sinesp_vde_dicionario
 ```
 
-<img src="man/figures/mapa.png" width="100%" />
+### Dados municipais e estaduais
+
+Só parte dos indicadores tem desagregação por município: homicídio doloso,
+feminicídio, latrocínio, lesão corporal seguida de morte, suicídio, tentativas
+de homicídio e de feminicídio, mortes no trânsito, mortes a esclarecer e
+mandados de prisão cumpridos. Os demais (roubos, furtos, estupro, mortes por
+intervenção de agente do Estado, apreensões, pessoas desaparecidas, bombeiros)
+existem apenas como total estadual.
+
+```r
+subset(sinesp_vde_dicionario, nivel_territorial == "municipio")
+```
+
+No resultado, a coluna `nivel_territorial` vale `"municipio"`, `"uf"` (total
+estadual de indicador sem desagregação municipal) ou
+`"municipio nao informado"` (registros de indicador municipal sem município
+identificado, que precisam ser somados para obter o total do estado).
+
+### Taxas por 100 mil habitantes
+
+O argumento `pop_source` acrescenta as colunas `populacao`, `pop_ano` e
+`taxa_100mil`:
+
+```r
+recife <- get_sinesp_vde_data(
+  state = "PE", city = "Recife", typology = "Homicídio doloso",
+  granularity = "year", pop_source = "datasus"
+)
+```
+
+A população faz parte de cada versão da base e pode ser consultada com
+`sinesp_vde_pop()`. A atualização mensal baixa de novo as estimativas, então
+anos novos (o IBGE publica as suas até o fim de agosto; o DataSUS, sem data
+fixa) e revisões entram na versão seguinte, e `data_version` fixa também a
+população usada nas taxas. Há duas fontes:
+
+- `"datasus"` (recomendada para séries): estimativas municipais revisadas pelo
+  Ministério da Saúde (Ripsa) depois do Censo 2022, compatíveis com as projeções
+  do IBGE. A série não tem quebra em 2022.
+- `"ibge"`: estimativas oficiais do IBGE (as enviadas ao TCU) e a contagem do
+  Censo em 2022. O total do país cai de 213,3 milhões em 2021 para 203,1 milhões
+  em 2022, quando o Censo substituiu as estimativas, e não há estimativa de
+  2023.
+
+Regras da junção:
+
+- linhas municipais usam a população do município (pelo `cod_ibge`); linhas de
+  UF e das polícias federais usam a da UF;
+- linhas de município não informado ficam sem população (`NA`);
+- cada ano usa a população do próprio ano; se a fonte não tem esse ano (2023 no
+  IBGE, o ano mais recente no DataSUS), usa o ano anterior mais recente,
+  indicado em `pop_ano`;
+- dados mensais usam a população do ano, então a taxa mensal não é anualizada;
+- a taxa herda a unidade do indicador (vítimas, ocorrências, kg...).
+
+Com `"datasus"`, que traz população por sexo, o resultado também tem
+`taxa_feminina_100mil` e `taxa_masculina_100mil` (vítimas por 100 mil mulheres
+e por 100 mil homens), úteis para feminicídio, por exemplo. O IBGE não publica
+estimativas municipais por sexo, e essas colunas ficam `NA`.
+
+Para a taxa de um estado a partir de indicadores municipais, some todas as
+linhas do estado, inclusive as de município não informado, e divida pela
+população da UF em `sinesp_vde_pop()`.
+
+### Mortes violentas intencionais
+
+`get_sinesp_vde_mvi()` soma os indicadores que compõem as mortes violentas
+intencionais (MVI), como no Anuário Brasileiro de Segurança Pública: homicídio
+doloso, feminicídio, latrocínio, lesão corporal seguida de morte e morte por
+intervenção de agente do Estado, com registros das polícias estaduais.
+
+```r
+mvi <- get_sinesp_vde_mvi(year = 2023, pop_source = "datasus")
+cvli_pe <- get_sinesp_vde_mvi(state = "PE", level = "municipio", year = 2023)
+```
+
+As mortes por intervenção de agente do Estado só existem por UF; por
+município, a função devolve o CVLI (a mesma soma, sem elas). Um mês em que
+algum componente não tem dado fica sem total, e na agregação anual `n_meses`
+conta os meses somados.
+
+## Cuidados de uso
+
+O pacote não harmoniza a fonte. Antes de comparar estados ou períodos:
+
+- **As séries não começam no mesmo mês em todos os estados** e algumas têm meses
+  sem dado. `sinesp_vde_info()$cobertura` mostra o primeiro e o último mês com dado por
+  UF e indicador, e a função avisa quando a consulta inclui séries incompletas
+  (as linhas afetadas ficam em `attr(x, "cobertura")`).
+- **`abrangencia` separa os registros** das polícias estaduais dos da Polícia
+  Federal e da Polícia Rodoviária Federal. Filtre ou some conforme a análise.
+- **Desagregações**: `arma`, `agente` e `faixa_etaria` só são preenchidas para
+  alguns indicadores, e nesses casos cada mês tem várias linhas.
+- **Zero nem sempre é zero.** Alguns estados declaram indisponíveis períodos que
+  a fonte grava como zero (feminicídio em MT até 2018, por exemplo).
+  O pacote troca esses zeros por `NA`, lista os casos em `sinesp_vde_notas` e
+  avisa quando aparecem.
+- **As definições e a data de contagem variam entre estados** (data do fato ou
+  do registro). `sinesp_vde_notas` resume o que dez estados informam; para os
+  demais não há nota publicada. O texto completo está nas
+  [notas metodológicas dos gestores estaduais](https://www.gov.br/mj/pt-br/assuntos/sua-seguranca/seguranca-publica/estatistica/dados-nacionais-1/base-de-dados-e-notas-metodologicas-dos-gestores-estaduais-sinesp-vde-2022-e-2023)
+  na página do Ministério.
+
+## Previsão
+
+`br_crime_predict()` ajusta um modelo ARIMA a uma série e devolve o modelo, a
+previsão e um gráfico. Ela recebe uma única série, sem períodos repetidos:
+
+```r
+serie <- get_sinesp_vde_data(
+  state = "PE", city = "Recife",
+  typology = "Homicídio doloso", year = 2015:2023
+)
+
+br_crime_predict(serie, ts_col = "total_vitima", h = 12)
+```
+
+## Próximos passos
+
+- [ ] Adicionar microdados do SUS com estatísticas sobre violência (agressões).
 
 # Agradecimentos
 
@@ -206,24 +259,6 @@ Marcelo Justus agradece ao CNPq pela Bolsa de Produtividade em Pesquisa (process
 
 # Citação
 
-Para citar em trabalhos utilize:
-
-```bash
-citation("BrazilCrime)
-
-#To cite package ‘BrazilCrime’ in publications use:
-
-#  Vargette G, Justus M, Laltuf I (2024). _BrazilCrime: Crime data from Brazil_. R
-#  package version 0.0.2, <https://github.com/GiovanniVargette/BrazilCrime>.
-
-#A BibTeX entry for LaTeX users is
-
-#  @Manual{,
-#    title = {BrazilCrime: Crime data from Brazil},
-#    author = {Giovanni Vargette, Marcelo Justus and Igor Laltuf},
-#    year = {2024},
-#    note = {R package version 0.0.3},
-#    url = {https://github.com/GiovanniVargette/BrazilCrime},
-#  }
-
+```r
+citation("BrazilCrime")
 ```

@@ -2,15 +2,20 @@
 #'
 #' Performs automatic ARIMA modeling and forecasting on crime time series data.
 #'
-#' @param dados Data.frame contendo as colunas da serie: evento, uf, municipio, data, e uma coluna com os valores numericos.
+#' @param dados Data.frame com uma unica serie temporal (um evento, uma UF e um
+#'   municipio), contendo as colunas evento, uf, municipio, data e uma coluna
+#'   com os valores numericos. Nao pode haver periodos repetidos nem faltando.
 #' @param ts_col Nome da coluna (string) com os dados da serie temporal (ex: "total_vitima").
 #' @param freq Frequencia temporal: "monthly" ou "yearly". Padrao e "monthly".
-#' @param h Horizonte da previsao. Padrao: 12.
-#' @param log Logico. Se TRUE, aplica transformacao logaritmica. Padrao: FALSE.
-#' @param level Nivel de confianca do intervalo de previsao. Padrão: 95.
+#' @param h Horizonte da previsao, em periodos (meses ou anos, conforme `freq`). Padrao: 12.
+#' @param level Nivel de confianca do intervalo de previsao. Padrao: 95.
+#'
+#' @details A transformacao de Box-Cox e escolhida automaticamente
+#'   (`lambda = "auto"` em [forecast::auto.arima()]).
 #'
 #' @return Lista com modelo ajustado, previsao e grafico ggplot2.
 #' @importFrom stats ts setNames
+#' @importFrom utils globalVariables
 #' @export
 
 br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95) {
@@ -23,13 +28,40 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
     stop("O data.frame 'dados' deve conter as colunas: data, evento, municipio e uf")
   }
 
+  freq <- match.arg(freq, c("monthly", "yearly"))
+
+  if (!ts_col %in% names(dados) || !is.numeric(dados[[ts_col]])) {
+    stop("'ts_col' deve ser o nome de uma coluna numerica de 'dados'")
+  }
+
   # Converter data
   if (is.character(dados$data)) {
-    dados$data <- lubridate::ym(dados$data)
+    dados$data <- as.Date(paste0(substr(dados$data, 1, 7), "-01"))
   } else if (inherits(dados$data, "Date")) {
-    dados$data <- lubridate::ym(format(dados$data, "%Y-%m"))
+    dados$data <- as.Date(format(dados$data, "%Y-%m-01"))
   } else {
     stop("A coluna 'data' deve estar no formato 'YYYY-MM' ou ser do tipo Date")
+  }
+
+  # A funcao modela uma unica serie: mais de um evento ou local, periodos
+  # repetidos ou faltando gerariam uma serie sem sentido.
+  for (col in c("evento", "uf", "municipio")) {
+    if (length(unique(dados[[col]])) != 1) {
+      stop("'dados' deve conter uma unica serie: a coluna '", col,
+           "' tem mais de um valor. Filtre ou agregue antes de prever.")
+    }
+  }
+  if (anyDuplicated(dados$data) > 0) {
+    stop("'dados' tem mais de uma linha por periodo. Agregue os valores ",
+         "(por exemplo, somando as desagregacoes) antes de prever.")
+  }
+
+  dados <- dados[order(dados$data), ]
+  passo <- if (freq == "monthly") "month" else "year"
+  esperado <- seq.Date(min(dados$data), max(dados$data), by = passo)
+  if (!identical(as.numeric(dados$data), as.numeric(esperado))) {
+    stop("A serie tem periodos faltando entre ", format(min(dados$data), "%Y-%m"),
+         " e ", format(max(dados$data), "%Y-%m"), ".")
   }
 
   # Série numérica
@@ -37,8 +69,8 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
 
   # Conversão para objeto ts
   message("Convertendo dados para objeto 'ts'")
-  start_year <- lubridate::year(min(dados$data))
-  start_period <- if (freq == "monthly") lubridate::month(min(dados$data)) else 1
+  start_year <- as.integer(format(min(dados$data), "%Y"))
+  start_period <- if (freq == "monthly") as.integer(format(min(dados$data), "%m")) else 1
   frequency <- if (freq == "monthly") 12 else 1
 
   ts_obj <- ts(ts_data, start = c(start_year, start_period), frequency = frequency)
@@ -58,8 +90,8 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
   # Previsão
   fcast <- forecast::forecast(model, h = h, level = level)
 
-  # Preparar datas futuras
-  future_dates <- seq.Date(from = max(dados$data), by = "month", length.out = h)
+  # Preparar datas futuras: comecam no periodo seguinte ao ultimo observado
+  future_dates <- seq.Date(from = max(dados$data), by = passo, length.out = h + 1)[-1]
   full_dates <- c(dados$data, future_dates)
 
   # Preparar data.frame do gráfico
@@ -76,7 +108,7 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
   # Metadados para o título
   tipo_crime <- unique(dados$evento)
   localidade <- paste0(unique(dados$municipio), " - ", unique(dados$uf))
-  conf_label <- paste0("Intervalo de confiança (", level, "%)")
+  conf_label <- paste0("Intervalo de confian\u00e7a (", level, "%)")
 
 
   p <- ggplot2::ggplot(df_plot, ggplot2::aes(x = date)) +
@@ -107,6 +139,6 @@ br_crime_predict <- function(dados, ts_col, freq = "monthly", h = 12, level = 95
 }
 
 # Evitar notas no R CMD check sobre variáveis do ggplot2
-if(getRversion() >= "2.15.1") utils::globalVariables(c(
+globalVariables(c(
   "value", "forecast", "lower", "upper"
 ))

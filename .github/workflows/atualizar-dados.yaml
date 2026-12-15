@@ -1,0 +1,75 @@
+# Atualiza todo mês a base do Sinesp VDE usada pelo pacote.
+#
+# Baixa as planilhas do Ministério da Justiça e as estimativas de população
+# (DataSUS e IBGE) e, se alguma mudou desde a última release de dados, publica
+# uma release nova com a etiqueta "dados-AAAA-MM-DD" e atualiza o manifesto da
+# release fixa "dados", que aponta para a versão mais recente. O código do
+# pacote não muda: nenhum commit é feito.
+#
+# Também pode ser executado à mão, na aba Actions, com a opção de forçar a
+# publicação mesmo sem mudança nas planilhas.
+
+name: Atualizar dados
+
+on:
+  schedule:
+    - cron: "0 9 15 * *"  # dia 15 de cada mês, 6h de Brasília
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Publicar mesmo sem mudança nas planilhas"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      BRAZILCRIME_FORCAR: ${{ inputs.forcar && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::dplyr
+            any::foreign
+            any::readxl
+            any::jsonlite
+            any::openssl
+            any::rlang
+
+      - name: Baixar as planilhas e montar a release
+        run: Rscript data-raw/base_sinesp_vde.R
+
+      - name: Publicar a release
+        run: |
+          if [ ! -f data-raw/release/NOVA ]; then
+            echo "Nada a publicar."
+            exit 0
+          fi
+          tag=$(cat data-raw/release/NOVA)
+          pasta="data-raw/release/$tag"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$pasta"/*.rds "$pasta"/manifesto.csv --clobber
+          else
+            gh release create "$tag" "$pasta"/*.rds "$pasta"/manifesto.csv \
+              --title "Dados do Sinesp VDE ($tag)" \
+              --notes-file "$pasta/NOTAS.md" \
+              --latest=false
+          fi
+          # A release fixa "dados" guarda só o manifesto da versão mais recente
+          if ! gh release view dados > /dev/null 2>&1; then
+            gh release create dados --title "Dados do Sinesp VDE (versão mais recente)" \
+              --notes "Manifesto da versão mais recente da base, lido pelo pacote." \
+              --latest=false
+          fi
+          gh release upload dados "$pasta"/manifesto.csv --clobber

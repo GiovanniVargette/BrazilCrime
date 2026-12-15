@@ -1,0 +1,92 @@
+uf,evento,inicio,fim,tipo,nota
+AL,Tentativa de feminicídio,2015-01,2018-04,indisponivel,O sistema usado até abril de 2018 não tinha a natureza tentativa de feminicídio.
+AL,Atendimento pré-hospitalar,2015-01,2017-09,cobertura parcial,"Registros do sistema anterior, sem classificação por natureza; o estado enviou o que foi possível recuperar."
+AL,Busca e salvamento,2015-01,2017-09,cobertura parcial,"Registros do sistema anterior, sem classificação por natureza; o estado enviou o que foi possível recuperar."
+AL,Combate a incêndios,2015-01,2017-09,cobertura parcial,"Registros do sistema anterior, sem classificação por natureza; o estado enviou o que foi possível recuperar."
+AM,Mortes a esclarecer (sem indício de crime),2022-01,,definicao,O estado reclassificou os registros desde 2022 e informa neste indicador apenas mortes por causa indeterminada; valores baixos ou nulos não significam ausência de casos. Não comparável com os anos anteriores.
+AM,Pessoa Desaparecida,,,definicao,Não há relação nominal entre desaparecidos e localizados; registros podem ser retificados depois do envio e nem toda localização é registrada.
+AM,Pessoa Localizada,,,definicao,Não há relação nominal entre desaparecidos e localizados; registros podem ser retificados depois do envio e nem toda localização é registrada.
+BA,Morte por intervenção de Agente do Estado,2015-01,2019-12,indisponivel,Dados disponíveis a partir de 2020.
+BA,Feminicídio,2015-01,2016-12,indisponivel,Dados disponíveis a partir de 2017.
+BA,Tentativa de feminicídio,2015-01,2021-12,indisponivel,Dados disponíveis a partir de 2022.
+BA,Atendimento pré-hospitalar,2015-01,2017-12,indisponivel,Dados disponíveis a partir de 2018.
+BA,Busca e salvamento,2015-01,2017-12,indisponivel,Dados disponíveis a partir de 2018.
+BA,Combate a incêndios,2015-01,2017-12,indisponivel,Dados disponíveis a partir de 2018.
+BA,Emissão de Alvarás de licença,2015-01,2017-12,indisponivel,Dados disponíveis a partir de 2018.
+BA,Realização de vistorias,2015-01,2017-12,indisponivel,Dados disponíveis a partir de 2018.
+CE,Feminicídio,2015-01,2017-12,indisponivel,Dados disponíveis a partir de 2018.
+CE,Tentativa de feminicídio,2015-01,2017-12,indisponivel,Dados disponíveis a partir de 2018.
+CE,Mandado de prisão cumprido,2015-01,2020-12,indisponivel,Dados disponíveis a partir de 2021.
+CE,Atendimento pré-hospitalar,2015-01,2018-12,indisponivel,Dados disponíveis a partir de 2019.
+CE,Busca e salvamento,2015-01,2021-12,cobertura parcial,Abrange apenas Fortaleza e sua Região Metropolitana.
+CE,Combate a incêndios,2015-01,2021-12,cobertura parcial,Abrange apenas Fortaleza e sua Região Metropolitana.
+CE,Feminicídio,,,definicao,Inclui vítimas do gênero masculino atingidas por erro na execução (art. 73 do Código Penal).
+CE,Tentativa de feminicídio,,,definicao,Inclui vítimas do gênero masculino atingidas por erro na execução (art. 73 do Código Penal).
+ES,Tentativa de homicídio,,,definicao,O estado passou a contar apenas casos com procedimento investigativo instaurado; a metodologia anterior superestimava o indicador. A nota não informa a data da mudança.
+ES,Tentativa de feminicídio,,,definicao,O estado passou a contar apenas casos com procedimento investigativo instaurado; a metodologia anterior superestimava o indicador. A nota não informa a data da mudança.
+MA,Atendimento pré-hospitalar,2015-01,2023-12,cobertura parcial,"Abrange apenas a Região Metropolitana da Grande São Luís (São Luís, São José de Ribamar, Paço do Lumiar e Raposa)."
+MA,Busca e salvamento,2015-01,2023-12,cobertura parcial,"Abrange apenas a Região Metropolitana da Grande São Luís (São Luís, São José de Ribamar, Paço do Lumiar e Raposa)."
+MA,Combate a incêndios,2015-01,2023-12,cobertura parcial,"Abrange apenas a Região Metropolitana da Grande São Luís (São Luís, São José de Ribamar, Paço do Lumiar e Raposa)."
+MT,Feminicídio,2015-01,2018-12,indisponivel,Contabilizado com os homicídios dolosos até 2018.
+MT,Morte por intervenção de Agente do Estado,2015-01,2018-12,indisponivel,Contabilizado com os homicídios dolosos até 2018.
+MT,Tentativa de feminicídio,2015-01,2018-12,indisponivel,Contabilizada com as tentativas de homicídio até 2018.
+MT,Homicídio doloso,2015-01,2018-12,definicao,Inclui feminicídios e mortes por intervenção de agente do Estado até 2018.
+MT,Tentativa de homicídio,2015-01,2018-12,definicao,Inclui tentativas de feminicídio até 2018.
+MT,Pessoa Localizada,2026-09,2026-09,valor atipico,"Força-tarefa deu baixa em desaparecimentos antigos, alguns de 2009."
+RJ,Homicídio doloso,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Roubo seguido de morte (latrocínio),,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Lesão corporal seguida de morte,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Tentativa de homicídio,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Feminicídio,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Morte por intervenção de Agente do Estado,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Mortes a esclarecer (sem indício de crime),,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Morte no trânsito ou em decorrência dele (exceto homicídio doloso),,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Suicídio,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Estupro,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Roubo de veículo,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Roubo a instituição financeira,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Roubo de carga,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Furto de veículo,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Tráfico de drogas,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Pessoa Desaparecida,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Pessoa Localizada,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Mandado de prisão cumprido,,,data de contagem,"Conta pela data do registro da ocorrência, e não pela data do fato. Retificações são publicadas trimestralmente."
+RJ,Homicídio doloso,,,definicao,"Inclui, entre outros, encontro de cadáver e de ossada, aborto, infanticídio e vários crimes com resultado morte."
+RJ,Tentativa de homicídio,,,definicao,Entre os registros agrupados estão as tentativas de feminicídio.
+RJ,Estupro,,,definicao,Entre os registros agrupados estão estupro de vulnerável e atentado violento ao pudor.
+RJ,Tráfico de drogas,,,definicao,"Entre os registros agrupados estão porte, compra e cultivo de droga para consumo próprio."
+RJ,Roubo de veículo,,,definicao,"Conta registros, e não vítimas ou veículos."
+RJ,Furto de veículo,,,definicao,"Conta registros, e não vítimas ou veículos."
+RJ,Roubo de carga,,,definicao,Conta registros; difere do indicador estratégico de roubo de carga divulgado pelo ISP.
+RJ,Mandado de prisão cumprido,,,definicao,Conta registros de cumprimento; um registro pode ter mais de uma pessoa.
+RJ,Pessoa Desaparecida,,,definicao,Não há relação nominal entre desaparecidos e localizados; o estado não recomenda cruzar os dois.
+RJ,Pessoa Localizada,,,definicao,Não há relação nominal entre desaparecidos e localizados; o estado não recomenda cruzar os dois.
+RJ,Apreensão de Cocaína,,,indisponivel,O estado está estruturando a base de drogas apreendidas.
+RJ,Apreensão de Maconha,,,indisponivel,O estado está estruturando a base de drogas apreendidas.
+RJ,Arma de Fogo Apreendida,,,definicao,O estado está consolidando a base de armas apreendidas para atender ao padrão do Sinesp VDE.
+RJ,Morte de Agente do Estado,,,definicao,O Sinesp não esclarece se inclui mortes fora de serviço e de inativos; o estado só informa categorias de sua competência.
+RJ,Suicídio de Agente do Estado,,,definicao,O Sinesp não esclarece se inclui mortes fora de serviço e de inativos; o estado só informa categorias de sua competência.
+RS,Mandado de prisão cumprido,2015-01,2015-12,indisponivel,Sem desagregação por município em 2015; sistema perdido após o temporal de janeiro de 2024.
+RS,Atendimento pré-hospitalar,2015-01,2017-12,indisponivel,"Os registros anteriores ao sistema e-193, implantado em 2018, não estão na base do Corpo de Bombeiros."
+RS,Busca e salvamento,2015-01,2017-12,indisponivel,"Os registros anteriores ao sistema e-193, implantado em 2018, não estão na base do Corpo de Bombeiros."
+RS,Combate a incêndios,2015-01,2017-12,indisponivel,"Os registros anteriores ao sistema e-193, implantado em 2018, não estão na base do Corpo de Bombeiros."
+RS,Emissão de Alvarás de licença,2015-01,2017-12,indisponivel,"Os registros anteriores ao sistema e-193, implantado em 2018, não estão na base do Corpo de Bombeiros."
+RS,Realização de vistorias,2015-01,2017-12,indisponivel,"Os registros anteriores ao sistema e-193, implantado em 2018, não estão na base do Corpo de Bombeiros."
+TO,Arma de Fogo Apreendida,2015-01,2018-12,indisponivel,Perda de registros na migração de sistema concluída em 2018.
+TO,Feminicídio,2015-01,2018-12,indisponivel,Perda de registros na migração de sistema concluída em 2018.
+TO,Mandado de prisão cumprido,2015-01,2018-12,indisponivel,Perda de registros na migração de sistema concluída em 2018.
+TO,Morte de Agente do Estado,2015-01,2018-12,indisponivel,Perda de registros na migração de sistema concluída em 2018.
+TO,Morte por intervenção de Agente do Estado,2015-01,2018-12,indisponivel,Perda de registros na migração de sistema concluída em 2018.
+TO,Pessoa Desaparecida,2015-01,2018-12,indisponivel,Perda de registros na migração de sistema concluída em 2018.
+TO,Pessoa Localizada,2015-01,2018-12,indisponivel,Perda de registros na migração de sistema concluída em 2018.
+TO,Tentativa de feminicídio,2015-01,2019-12,indisponivel,Contabilizada com as tentativas de homicídio até 2019.
+TO,Estupro de vulnerável,2015-01,2019-12,indisponivel,Contabilizado com o estupro até 2019; os valores da base para o período são parciais.
+TO,Tentativa de homicídio,2015-01,2019-12,definicao,Inclui tentativas de feminicídio até 2019.
+TO,Estupro,2015-01,2019-12,definicao,Inclui estupros de vulnerável até 2019.
+TO,Atendimento pré-hospitalar,2015-01,2022-12,indisponivel,O Corpo de Bombeiros não tem dados anteriores a 2023.
+TO,Busca e salvamento,2015-01,2022-12,indisponivel,O Corpo de Bombeiros não tem dados anteriores a 2023.
+TO,Combate a incêndios,2015-01,2022-12,indisponivel,O Corpo de Bombeiros não tem dados anteriores a 2023.
+TO,Emissão de Alvarás de licença,2015-01,2022-12,indisponivel,O Corpo de Bombeiros não tem dados anteriores a 2023.
+TO,Realização de vistorias,2015-01,2022-12,indisponivel,O Corpo de Bombeiros não tem dados anteriores a 2023.
+TO,Apreensão de Cocaína,2015-01,2024-03,indisponivel,A Polícia Científica não conseguiu consolidar o período.
+TO,Apreensão de Maconha,2015-01,2024-03,indisponivel,A Polícia Científica não conseguiu consolidar o período.

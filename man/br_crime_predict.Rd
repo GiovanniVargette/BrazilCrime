@@ -7,21 +7,25 @@
 br_crime_predict(dados, ts_col, freq = "monthly", h = 12, level = 95)
 }
 \arguments{
-\item{dados}{Data.frame contendo as colunas da serie: evento, uf, municipio, data, e uma coluna com os valores numericos.}
+\item{dados}{Data.frame com uma unica serie temporal (um evento, uma UF e um
+municipio), contendo as colunas evento, uf, municipio, data e uma coluna
+com os valores numericos. Nao pode haver periodos repetidos nem faltando.}
 
 \item{ts_col}{Nome da coluna (string) com os dados da serie temporal (ex: "total_vitima").}
 
 \item{freq}{Frequencia temporal: "monthly" ou "yearly". Padrao e "monthly".}
 
-\item{h}{Horizonte da previsao. Padrao: 12.}
+\item{h}{Horizonte da previsao, em periodos (meses ou anos, conforme \code{freq}). Padrao: 12.}
 
-\item{level}{Nivel de confianca do intervalo de previsao. Padrão: 95.}
-
-\item{log}{Logico. Se TRUE, aplica transformacao logaritmica. Padrao: FALSE.}
+\item{level}{Nivel de confianca do intervalo de previsao. Padrao: 95.}
 }
 \value{
 Lista com modelo ajustado, previsao e grafico ggplot2.
 }
 \description{
 Performs automatic ARIMA modeling and forecasting on crime time series data.
+}
+\details{
+A transformacao de Box-Cox e escolhida automaticamente
+(\code{lambda = "auto"} em \code{\link[forecast:auto.arima]{forecast::auto.arima()}}).
 }

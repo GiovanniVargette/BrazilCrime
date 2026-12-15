@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_sinesp_vde_data.R
 \name{get_sinesp_vde_data}
 \alias{get_sinesp_vde_data}
-\title{get_sinesp_vde_data Function}
+\title{Public security data from SINESP VDE}
 \usage{
 get_sinesp_vde_data(
   state = "all",
@@ -10,31 +10,166 @@ get_sinesp_vde_data(
   year = "all",
   category = "all",
   typology = "all",
-  granularity = "month"
+  granularity = "month",
+  pop_source = NULL,
+  data_version = "latest"
 )
 }
 \arguments{
-\item{state}{State to be filtered. Character or vector. Default is "all".}
+\item{state}{State abbreviation(s) to be filtered (e.g., "SP"). Character
+or vector. Default is "all".}
 
-\item{city}{City to be filtered. Character or vector. Default is "all".}
+\item{city}{Municipality to be filtered: either names (character; requires
+\code{state}) or IBGE codes (numeric, 7 digits). Default is "all".}
 
 \item{year}{Year(s) of the crime. Integer or vector. Default is "all".}
 
-\item{category}{Crime category. Character or vector. Default is "all".}
+\item{category}{Crime category (see the column \code{categoria} of
+\link{sinesp_vde_dicionario}). Character or vector. Default is "all".}
 
-\item{typology}{Crime typology (e.g., "Furto de veículo"). Character or vector. Default is "all".}
+\item{typology}{Crime typology (e.g., "Furto de veículo"; see the column
+\code{evento} of \link{sinesp_vde_dicionario}). Character or vector. Default is
+"all".}
 
-\item{granularity}{Level of temporal granularity: "year" or "month". Default is "month".}
+\item{granularity}{Level of temporal granularity: "month" (default) or "year".
+With "year", the counts are summed within each year and the columns \code{mes}
+and \code{data} are replaced by \code{n_meses}, the number of months with data in
+that year (a value below 12 means the year is incomplete).}
+
+\item{pop_source}{Population used to compute rates: \code{NULL} (default, no
+rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and rates}
+and \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}.}
+
+\item{data_version}{Copy of the database: \code{"latest"} (default), a version
+such as \code{"dados-2026-12-10"}, or \code{"amostra"} for the sample bundled with
+the package.}
 }
 \value{
-A data frame with the filtered or summarized data.
+\code{NULL} if the database cannot be obtained. Otherwise, a data frame
+with one row per place, indicator, breakdown and month
+(\code{granularity = "month"}) or year (\code{granularity = "year"}). Besides the
+columns of the source, it has \code{cod_ibge} (IBGE municipality code),
+\code{categoria}, \code{unidade}, \code{valor} and \code{nivel_territorial}.
 }
 \description{
-This function collects criminal data from the SINESP VDE database (2015–2024).
-It supports filtering by state, city, year, crime category and typology.
+Returns data from the SINESP VDE database of the Brazilian Ministry of
+Justice and Public Security, by state and, for part of the indicators, by
+municipality. It supports filtering by state, city, year, crime category
+and typology.
+}
+\details{
+The function does not query the Ministry's website: it reads a dated copy
+of the database, extracted every month and published as a release of the
+package repository on GitHub. The copy is downloaded the first time it is
+used (about 4 MB for all years; only the years requested are downloaded) and
+kept in a cache folder (see \code{\link[=sinesp_vde_cache]{sinesp_vde_cache()}}). Use \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}
+to see when the copy was extracted and which period it covers.
+
+\strong{Reproducibility.} \code{data_version = "latest"} uses the most recent copy. To
+get the same results later, record the version reported in the message (or
+by \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}) and pass it in \code{data_version}, e.g.
+\code{data_version = "dados-2026-12-10"}: every copy stays available.
+
+Without internet access, the function uses the most recent copy already
+downloaded; if there is none, it returns \code{NULL} with a message.
+\code{data_version = "amostra"} uses a small sample bundled with the package
+(the state of Acre, all years), which works offline.
+
+\strong{Counting unit.} Each indicator is counted in a different unit and stores
+its count in a different column of the source (\code{total_vitima}, \code{total} or
+\code{total_peso}). The column \code{valor} always holds the count that applies to the
+indicator of the row, and \code{unidade} states its unit. See
+\link{sinesp_vde_dicionario} for the full list.
+
+\strong{Territorial level.} Only part of the indicators is broken down by
+municipality (homicide, femicide, robbery followed by death, suicide and a
+few others). Thefts, robberies, rape, deaths caused by state agents, drug and
+firearm seizures, missing persons and fire department indicators exist only
+as state totals. The column \code{nivel_territorial} identifies each row:
+\itemize{
+\item \code{"municipio"}: count for the municipality in \code{municipio}/\code{cod_ibge};
+\item \code{"uf"}: state total of an indicator that has no municipal breakdown
+(\code{municipio} is \code{"NÃO INFORMADO"} and \code{cod_ibge} is \code{NA});
+\item \code{"municipio nao informado"}: records of a municipal indicator whose
+municipality was not reported. They must be added to the municipal rows
+to obtain the state total.
+}
+
+\strong{Coverage.} Series do not start in the same month in every state and
+some have months without data. When part of the series requested does not
+cover the whole period of the result, the function says so in a message and
+attaches the affected rows of the coverage table (\code{sinesp_vde_info()$cobertura})
+to the result as the attribute \code{"cobertura"}. Where the source had more than one row for the
+same place, month, indicator and breakdown, the rows were added together,
+as instructed by the Ministry.
+
+\strong{Breakdowns.} \code{abrangencia} separates records of the state police forces
+from those of the Federal Police and the Federal Highway Police; \code{arma},
+\code{agente} and \code{faixa_etaria} are filled only for the indicators listed in
+\link{sinesp_vde_dicionario}. Add the rows up when a total is needed.
+
+\strong{Population and rates.} With \code{pop_source}, the result gains the columns
+\code{populacao}, \code{pop_ano} and \code{taxa_100mil} (\code{valor} per 100,000 inhabitants),
+using the population in \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}. The population table is part
+of each dated copy of the database, so \code{data_version} fixes the counts and
+the population used in the rates. The result also gains
+\code{populacao_feminina}, \code{populacao_masculina}, \code{taxa_feminina_100mil}
+(\code{feminino} per 100,000 women) and \code{taxa_masculina_100mil} (\code{masculino}
+per 100,000 men). Only \code{"datasus"} has population by sex, and only victim
+indicators have the columns \code{feminino} and \code{masculino}; otherwise these
+rates are \code{NA}.
+\itemize{
+\item \code{"datasus"} (recommended for time series): estimates revised by the
+Ministry of Health (Ripsa) after the 2022 Census, consistent with the
+IBGE population projections, so the series has no break in 2022;
+\item \code{"ibge"}: official IBGE estimates and the 2022 Census count. The
+series drops between 2021 and 2022, when the estimates were replaced by
+the Census, and IBGE published no estimate for 2023.
+}
+The rules for joining population and counts are:
+\itemize{
+\item municipal rows use the population of the municipality (matched by
+\code{cod_ibge}); state rows (\code{nivel_territorial == "uf"}) and rows of the
+Federal Police and Federal Highway Police use the population of the
+state;
+\item rows with \code{nivel_territorial == "municipio nao informado"} have no
+population and get \code{NA};
+\item each year uses the population of that year. When the source has no
+figure for it (2023 in \code{"ibge"}, the most recent year in \code{"datasus"}),
+the latest earlier year is used and recorded in \code{pop_ano};
+\item monthly rows use the population of the year, so monthly rates are
+not annualized: multiply by 12 or use \code{granularity = "year"};
+\item the rate keeps the counting unit of the indicator (victims,
+occurrences, kg...; see \code{unidade}).
+}
+To compute the rate of a state from municipal indicators, add up all its
+rows (including those of unknown municipality) and divide by the population
+of the state in \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}, not by the sum of the municipalities
+present in the result.
+
+Names given in \code{state}, \code{city}, \code{category} and \code{typology} are matched
+ignoring case and accents. A value that does not exist in the database is
+an error, so that a typo does not silently return an empty result.
 }
 \examples{
+# sample bundled with the package (Acre), works offline
+ac <- get_sinesp_vde_data(state = "AC", year = 2022,
+                          granularity = "year", data_version = "amostra")
+
 \donttest{
-dados <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+# full database, downloaded on first use
+if (interactive()) {
+  sp <- get_sinesp_vde_data(state = "SP", year = 2020:2022)
+
+  # homicide rates per 100,000 inhabitants (and per 100,000 women and men)
+  # in Recife
+  recife <- get_sinesp_vde_data(state = "PE", city = 2611606,
+                                typology = "Homic\u00eddio doloso",
+                                granularity = "year", pop_source = "datasus")
 }
+}
+}
+\seealso{
+\code{\link[=sinesp_vde_info]{sinesp_vde_info()}}, \code{\link[=sinesp_vde_cache]{sinesp_vde_cache()}},
+\link{sinesp_vde_dicionario}, \link{sinesp_vde_notas}, \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}
 }

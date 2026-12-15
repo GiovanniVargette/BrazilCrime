@@ -2,5 +2,12 @@
 
 export(br_crime_predict)
 export(get_sinesp_vde_data)
-importFrom(stats,setNames)
-importFrom(stats,ts)
+export(get_sinesp_vde_mvi)
+export(sinesp_vde_cache)
+export(sinesp_vde_info)
+export(sinesp_vde_pop)
+importFrom(stats,
+  setNames,
+  ts
+)
+importFrom(utils,globalVariables)
