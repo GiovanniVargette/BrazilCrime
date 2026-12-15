@@ -89,6 +89,9 @@ jobs:
         with:
           job-config: ${{ matrix.config.job-config }}
           token: ${{ secrets.RHUB_TOKEN }}
+      # As vinhetas são PDF compilados com XeLaTeX, que as máquinas do R-hub
+      # não trazem.
+      - uses: r-lib/actions/setup-tinytex@v2
       - uses: r-hub/actions/run-check@v1
         with:
           job-config: ${{ matrix.config.job-config }}
