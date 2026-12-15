@@ -196,13 +196,18 @@ get_sinesp_vde_data <- function(state = 'all', city = "all",
     eventos <- intersect(eventos, typology)
   }
 
-  df <- ler_anos(v, anos_ler)
+  # Filtra UF e indicadores ano a ano, ao ler cada arquivo, guardando antes de
+  # filtrar os indicadores os municípios válidos para `city`.
+  municipios <- character(0)
+  codigos <- integer(0)
+  filtrar_ano <- function(d) {
+    if (!identical(state, "all")) d <- d[d$uf %in% state, , drop = FALSE]
+    municipios <<- union(municipios, unique(d$municipio))
+    codigos <<- union(codigos, unique(d$cod_ibge))
+    d[d$evento %in% eventos, , drop = FALSE]
+  }
+  df <- ler_anos(v, anos_ler, filtrar_ano)
   if (is.null(df)) return(invisible(NULL))
-  if (!identical(state, "all")) df <- dplyr::filter(df, uf %in% state)
-  # municípios válidos para `city`, antes de filtrar os indicadores
-  municipios <- unique(df$municipio)
-  codigos <- unique(df$cod_ibge)
-  df <- dplyr::filter(df, evento %in% eventos)
 
   # A categoria vem do dicionário de indicadores, que cobre todos os eventos
   # da base (o script de atualização falha se algum ficar sem classificação).

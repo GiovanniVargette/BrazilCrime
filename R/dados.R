@@ -177,17 +177,25 @@ ler_pop <- function(v) {
 }
 
 # Linhas dos anos pedidos. NULL, com mensagem, se algum arquivo falhar.
-ler_anos <- function(v, anos) {
+#
+# `filtro`, se dado, é aplicado a cada ano logo depois da leitura, para que só
+# as linhas pedidas fiquem na memória: a base inteira tem 9 milhões de linhas,
+# cerca de 1 GB no R. Pelo mesmo motivo, os anos não ficam guardados na sessão
+# (ler um arquivo anual do cache em disco leva menos de um segundo).
+ler_anos <- function(v, anos, filtro = NULL) {
   if (v$versao == "amostra") {
     d <- sinesp_vde_amostra$data
-    return(d[d$ano %in% anos, , drop = FALSE])
+    d <- d[d$ano %in% anos, , drop = FALSE]
+    return(if (is.null(filtro)) d else filtro(d))
   }
   partes <- vector("list", length(anos))
   for (i in seq_along(anos)) {
-    parte <- ler_arquivo(v, sprintf("sinesp_vde_%d.rds", anos[i]))
-    if (is.null(parte)) {
+    local <- arquivo_da_versao(v, sprintf("sinesp_vde_%d.rds", anos[i]))
+    if (is.null(local)) {
       return(aviso_sem_dados(paste0("data of ", anos[i], ", ", v$versao)))
     }
+    parte <- readRDS(local)
+    if (!is.null(filtro)) parte <- filtro(parte)
     partes[[i]] <- parte
   }
   dplyr::bind_rows(partes)

@@ -15,6 +15,9 @@
   instalados.
 * `br_crime_predict()`: as datas da previsão começavam no último mês observado
   em vez do seguinte, e com `freq = "yearly"` eram geradas mês a mês.
+* As consultas usam muito menos memória: UF e indicadores são filtrados ao ler
+  cada ano, e os anos lidos não ficam guardados na sessão. Uma consulta como
+  `get_sinesp_vde_data(state = "SP")` passou de um pico de 2,2 GB para 0,4 GB.
 
 ## Novidades
 
