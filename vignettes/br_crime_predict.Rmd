@@ -39,11 +39,17 @@ vignette: >
 #library(lubridate)
 #library(bookdown)
 
-# A base completa é baixada na primeira consulta, para uma pasta temporária.
-# Sem acesso a ela (sem internet, por exemplo), o código é mostrado sem ser
-# executado.
+# A base é baixada para uma pasta temporária antes dos exemplos: todos os
+# arquivos da versão mais recente, com o md5 conferido. Se algum não puder ser
+# baixado (sem internet, por exemplo), o código é mostrado sem ser executado,
+# em vez de a vinheta falhar no meio de um exemplo.
 options(BrazilCrime.cache_dir = file.path(tempdir(), "brazilcrime-cache"))
-tem_base <- !is.null(suppressMessages(BrazilCrime::sinesp_vde_info()))
+tem_base <- local({
+  v <- suppressMessages(BrazilCrime:::resolver_versao("latest"))
+  !is.null(v) && all(vapply(v$manifesto$arquivo, function(arquivo) {
+    !is.null(BrazilCrime:::arquivo_da_versao(v, arquivo))
+  }, logical(1)))
+})
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = tem_base)
 ```
 

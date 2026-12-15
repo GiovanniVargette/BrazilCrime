@@ -37,11 +37,17 @@ vignette: >
 #library(BrazilCrime)
 #library(ggplot2)
 #library(kableExtra)
-# A base completa é baixada na primeira consulta, para uma pasta temporária.
-# Sem acesso a ela (sem internet, por exemplo), o código é mostrado sem ser
-# executado.
+# A base é baixada para uma pasta temporária antes dos exemplos: todos os
+# arquivos da versão mais recente, com o md5 conferido. Se algum não puder ser
+# baixado (sem internet, por exemplo), o código é mostrado sem ser executado,
+# em vez de a vinheta falhar no meio de um exemplo.
 options(BrazilCrime.cache_dir = file.path(tempdir(), "brazilcrime-cache"))
-tem_base <- !is.null(suppressMessages(BrazilCrime::sinesp_vde_info()))
+tem_base <- local({
+  v <- suppressMessages(BrazilCrime:::resolver_versao("latest"))
+  !is.null(v) && all(vapply(v$manifesto$arquivo, function(arquivo) {
+    !is.null(BrazilCrime:::arquivo_da_versao(v, arquivo))
+  }, logical(1)))
+})
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = tem_base)
 ```
 
@@ -62,7 +68,9 @@ A função central, get_sinesp_vde_data(), permite obter dados por UF, municípi
 ## Exemplo 1 - Visualização simples
 
 ```{r exemplo 1, tidy=TRUE, out.width='\\textwidth', fig.width=6, fig.height=4, results='asis'}
-dados <- BrazilCrime::get_sinesp_vde_data()
+# Um ano da base inteira: sem filtro, a consulta carregaria todos os anos
+# (cerca de 9 milhões de linhas).
+dados <- BrazilCrime::get_sinesp_vde_data(year = 2024)
 
 kableExtra::kable(head(dados), format = "latex", booktabs = TRUE, caption = "Visualização dos primeiros registros") |>
   kableExtra::kable_styling(latex_options = c("scale_down", "hold_position"))
@@ -190,7 +198,7 @@ ggplot2::ggplot(dados_var, ggplot2::aes(x = data)) +
     values = c("Valores mensais" = "#0072B2", "Tendência" = "#D55E00")
   ) +
   ggplot2::labs(
-    title = "Tendência de homicídios dolosos em Salvador - BA (2015–2023)",
+    title = "Tendência de homicídios dolosos em Salvador - BA (2015-2023)",
     x = "Data",
     y = "Total de Vítimas"
   ) +
