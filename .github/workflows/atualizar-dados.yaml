@@ -59,9 +59,9 @@ jobs:
           fi
           tag=$(cat data-raw/release/NOVA)
           pasta="data-raw/release/$tag"
-          # .rds para o pacote R; .parquet e .json para a biblioteca Python
-          arquivos=("$pasta"/*.rds "$pasta"/manifesto.csv "$pasta"/*.parquet \
-            "$pasta"/sinesp_vde_meta.json "$pasta"/manifesto_parquet.csv)
+          # Os mesmos arquivos servem ao pacote R e à biblioteca Python
+          arquivos=("$pasta"/*.parquet "$pasta"/sinesp_vde_meta.json \
+            "$pasta"/manifesto_parquet.csv)
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "${arquivos[@]}" --clobber
           else
@@ -70,11 +70,12 @@ jobs:
               --notes-file "$pasta/NOTAS.md" \
               --latest=false
           fi
-          # A release fixa "dados" guarda só os manifestos da versão mais recente
+          # A release fixa "dados" guarda o manifesto da versão mais recente. O
+          # manifesto.csv que também está nela é o das versões antigas do
+          # pacote (.rds) e fica parado em dados-2026-12-10.
           if ! gh release view dados > /dev/null 2>&1; then
             gh release create dados --title "Dados do Sinesp VDE (versão mais recente)" \
-              --notes "Manifestos da versão mais recente da base, lidos pelo pacote R e pela biblioteca Python." \
+              --notes "Manifesto da versão mais recente da base, lido pelo pacote R e pela biblioteca Python." \
               --latest=false
           fi
-          gh release upload dados "$pasta"/manifesto.csv \
-            "$pasta"/manifesto_parquet.csv --clobber
+          gh release upload dados "$pasta"/manifesto_parquet.csv --clobber

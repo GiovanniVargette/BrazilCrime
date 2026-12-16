@@ -1,7 +1,7 @@
 # Monta a tabela de população publicada em cada release de dados.
 #
 # Define montar_populacao(), chamada todo mês por base_sinesp_vde.R: a tabela
-# vai para a release como sinesp_vde_pop.rds e é lida por sinesp_vde_pop() e
+# vai para a release como sinesp_vde_pop.parquet e é lida por sinesp_vde_pop() e
 # pelas taxas de get_sinesp_vde_data(). Para só conferir a tabela, a partir da
 # raiz do pacote:
 #   Rscript data-raw/populacao.R
@@ -188,10 +188,10 @@ resumo_populacao <- function(pop) {
 if (sys.nframe() == 0L) {
   locais <- sort(list.files("data-raw/release", "^dados-", full.names = TRUE))
   stopifnot("Nenhuma release em data-raw/release" = length(locais) > 0)
-  arquivos <- list.files(locais[length(locais)], "^sinesp_vde_\\d{4}\\.rds$",
+  arquivos <- list.files(locais[length(locais)], "^sinesp_vde_\\d{4}\\.parquet$",
                          full.names = TRUE)
   codigos <- unique(unlist(lapply(arquivos, function(a) {
-    stats::na.omit(readRDS(a)$cod_ibge)
+    stats::na.omit(nanoparquet::read_parquet(a)$cod_ibge)
   })))
   print(resumo_populacao(montar_populacao(codigos)))
 }

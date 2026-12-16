@@ -1,14 +1,22 @@
 # Acesso à base completa, publicada em releases do GitHub.
 #
 # Cada extração da fonte é uma release com a etiqueta "dados-AAAA-MM-DD", com
-# um arquivo .rds por ano, os metadados (sinesp_vde_meta.rds), a tabela de
-# população (sinesp_vde_pop.rds) e um manifesto com o md5 de cada arquivo. A release fixa "dados" guarda o manifesto da
-# versão mais recente. Os arquivos baixados ficam no cache do usuário
-# (tools::R_user_dir()), uma pasta por versão; só as versões mais recentes
-# são mantidas.
+# um arquivo Parquet por ano (sinesp_vde_<ano>.parquet), a tabela de população
+# (sinesp_vde_pop.parquet), os metadados em JSON (sinesp_vde_meta.json) e um
+# manifesto com o md5 de cada arquivo (manifesto_parquet.csv). Os mesmos
+# arquivos são lidos pela biblioteca Python brazilcrime. A release fixa "dados"
+# guarda o manifesto da versão mais recente. Os arquivos baixados ficam no
+# cache do usuário (tools::R_user_dir()), uma pasta por versão; só as versões
+# mais recentes são mantidas.
+#
+# As primeiras releases traziam arquivos .rds e o manifesto.csv, lidos pelas
+# versões de desenvolvimento anteriores. A release "dados-2026-12-10" é a
+# última com eles, e o manifesto.csv da release fixa "dados" continua
+# apontando para ela.
 
 repo_dados <- "GiovanniVargette/BrazilCrime"
 versoes_no_cache <- 3
+manifesto_dados <- "manifesto_parquet.csv"
 
 # Estado da sessão: manifesto da versão mais recente e arquivos já lidos
 .sessao <- new.env(parent = emptyenv())
@@ -51,16 +59,20 @@ ler_manifesto <- function(arquivo) {
 versoes_em_cache <- function() {
   pastas <- list.dirs(cache_dir(), full.names = FALSE, recursive = FALSE)
   pastas <- pastas[grepl("^dados-", pastas)]
-  pastas <- pastas[file.exists(file.path(cache_dir(), pastas, "manifesto.csv"))]
+  pastas <- pastas[file.exists(file.path(cache_dir(), pastas, manifesto_dados))]
   sort(pastas, decreasing = TRUE)
 }
 
-# Apaga as versões mais antigas do cache, mantendo `versoes_no_cache`
+# Apaga as versões mais antigas do cache, mantendo `versoes_no_cache`, e as
+# pastas de versões no formato antigo (.rds), sem o manifesto atual.
 limpar_versoes_antigas <- function(manter) {
   versoes <- versoes_em_cache()
   antigas <- setdiff(versoes[-seq_len(min(length(versoes), versoes_no_cache))],
                      manter)
-  unlink(file.path(cache_dir(), antigas), recursive = TRUE)
+  pastas <- list.dirs(cache_dir(), full.names = FALSE, recursive = FALSE)
+  formato_antigo <- setdiff(pastas[grepl("^dados-", pastas)],
+                            c(versoes, manter))
+  unlink(file.path(cache_dir(), c(antigas, formato_antigo)), recursive = TRUE)
 }
 
 aviso_sem_dados <- function(detalhe) {
@@ -90,7 +102,7 @@ resolver_versao <- function(data_version) {
     if (!is.null(.sessao$latest)) return(.sessao$latest)
     tmp <- tempfile(fileext = ".csv")
     on.exit(unlink(tmp))
-    m <- if (baixar(paste0(data_url(), "/download/dados/manifesto.csv"), tmp)) {
+    m <- if (baixar(paste0(data_url(), "/download/dados/", manifesto_dados), tmp)) {
       ler_manifesto(tmp)
     }
     if (is.null(m)) {
@@ -105,7 +117,7 @@ resolver_versao <- function(data_version) {
     } else {
       pasta <- file.path(cache_dir(), m$versao[1])
       dir.create(pasta, recursive = TRUE, showWarnings = FALSE)
-      file.copy(tmp, file.path(pasta, "manifesto.csv"), overwrite = TRUE)
+      file.copy(tmp, file.path(pasta, manifesto_dados), overwrite = TRUE)
       limpar_versoes_antigas(manter = m$versao[1])
       data_version <- m$versao[1]
     }
@@ -118,9 +130,9 @@ resolver_versao <- function(data_version) {
     stop("`data_version` must be \"latest\", \"amostra\" or a version such as ",
          "\"dados-2026-12-10\".", call. = FALSE)
   }
-  local <- file.path(cache_dir(), data_version, "manifesto.csv")
+  local <- file.path(cache_dir(), data_version, manifesto_dados)
   if (!file.exists(local)) {
-    url <- paste0(data_url(), "/download/", data_version, "/manifesto.csv")
+    url <- paste0(data_url(), "/download/", data_version, "/", manifesto_dados)
     if (!baixar(url, local)) {
       return(aviso_sem_dados(paste0("version ", data_version,
                                     " not found or no internet connection")))
@@ -150,20 +162,63 @@ arquivo_da_versao <- function(v, arquivo) {
   local
 }
 
-ler_arquivo <- function(v, arquivo) {
+# Lê um arquivo da versão (Parquet ou JSON) e guarda na sessão
+ler_arquivo <- function(v, arquivo, ler) {
   chave <- paste(v$versao, arquivo)
   if (!is.null(.sessao[[chave]])) return(.sessao[[chave]])
   local <- arquivo_da_versao(v, arquivo)
   if (is.null(local)) return(NULL)
-  x <- readRDS(local)
+  x <- ler(local)
   .sessao[[chave]] <- x
   x
+}
+
+ler_parquet <- function(arquivo) {
+  dplyr::as_tibble(nanoparquet::read_parquet(arquivo))
+}
+
+# Metadados em JSON: valores simples, datas em ISO 8601 e tabelas gravadas
+# coluna a coluna. Também lidos pela biblioteca Python.
+colunas_de_data <- list(cobertura = c("primeiro_mes", "ultimo_mes"),
+                        notas = c("inicio", "fim"))
+
+gravar_meta_json <- function(meta, arquivo) {
+  meta[] <- lapply(names(meta), function(n) {
+    x <- meta[[n]]
+    if (is.data.frame(x)) return(as.list(as.data.frame(x)))
+    if (n != "anos" && length(x) == 1) return(jsonlite::unbox(x))
+    x
+  })
+  json <- jsonlite::toJSON(meta, Date = "ISO8601", na = "null", null = "null",
+                           digits = NA, pretty = TRUE)
+  writeLines(enc2utf8(json), arquivo, useBytes = TRUE)
+}
+
+ler_meta_json <- function(arquivo) {
+  meta <- jsonlite::fromJSON(arquivo, simplifyVector = TRUE,
+                             simplifyDataFrame = FALSE)
+  for (n in c("extraido_em", "periodo_inicio", "periodo_fim")) {
+    if (!is.null(meta[[n]])) meta[[n]] <- as.Date(meta[[n]])
+  }
+  for (n in names(meta)) {
+    if (!is.list(meta[[n]])) next
+    colunas <- lapply(meta[[n]], function(x) {
+      if (is.list(x)) unlist(lapply(x, function(y) if (is.null(y)) NA else y)) else x
+    })
+    tabela <- as.data.frame(colunas, stringsAsFactors = FALSE,
+                            check.names = FALSE)
+    for (col in colunas_de_data[[n]]) {
+      tabela[[col]] <- as.Date(tabela[[col]])
+    }
+    meta[[n]] <- tabela
+  }
+  meta
 }
 
 # Metadados da versão (sinesp_vde_info()). NULL, com mensagem, se falhar.
 ler_meta <- function(v) {
   if (v$versao == "amostra") return(sinesp_vde_amostra$meta)
-  meta <- ler_arquivo(v, "sinesp_vde_meta.rds")
+  meta <- ler_arquivo(v, "sinesp_vde_meta.json", ler_meta_json)
   if (is.null(meta)) return(aviso_sem_dados(paste("metadata of", v$versao)))
   meta
 }
@@ -171,7 +226,7 @@ ler_meta <- function(v) {
 # Tabela de população da versão. NULL, com mensagem, se falhar.
 ler_pop <- function(v) {
   if (v$versao == "amostra") return(sinesp_vde_amostra$pop)
-  pop <- ler_arquivo(v, "sinesp_vde_pop.rds")
+  pop <- ler_arquivo(v, "sinesp_vde_pop.parquet", ler_parquet)
   if (is.null(pop)) return(aviso_sem_dados(paste("population of", v$versao)))
   pop
 }
@@ -190,11 +245,11 @@ ler_anos <- function(v, anos, filtro = NULL) {
   }
   partes <- vector("list", length(anos))
   for (i in seq_along(anos)) {
-    local <- arquivo_da_versao(v, sprintf("sinesp_vde_%d.rds", anos[i]))
+    local <- arquivo_da_versao(v, sprintf("sinesp_vde_%d.parquet", anos[i]))
     if (is.null(local)) {
       return(aviso_sem_dados(paste0("data of ", anos[i], ", ", v$versao)))
     }
-    parte <- readRDS(local)
+    parte <- ler_parquet(local)
     if (!is.null(filtro)) parte <- filtro(parte)
     partes[[i]] <- parte
   }

@@ -18,7 +18,8 @@ base_completa <- function() {
   BrazilCrime:::ler_anos(v, v$anos)
 }
 
-# Cria uma release de teste em `pasta` a partir da amostra do pacote
+# Cria uma release de teste em `pasta` a partir da amostra do pacote, com os
+# mesmos formatos das releases de dados (Parquet e JSON)
 criar_release <- function(pasta, versao, anos = 2015:2016,
                           pop = BrazilCrime:::sinesp_vde_amostra$pop) {
   amostra <- BrazilCrime:::sinesp_vde_amostra
@@ -26,24 +27,26 @@ criar_release <- function(pasta, versao, anos = 2015:2016,
   dir.create(destino, recursive = TRUE)
   arquivos <- character(0)
   for (a in anos) {
-    arquivo <- sprintf("sinesp_vde_%d.rds", a)
-    saveRDS(amostra$data[amostra$data$ano == a, ], file.path(destino, arquivo))
+    arquivo <- sprintf("sinesp_vde_%d.parquet", a)
+    nanoparquet::write_parquet(as.data.frame(amostra$data[amostra$data$ano == a, ]),
+                               file.path(destino, arquivo))
     arquivos <- c(arquivos, arquivo)
   }
   meta <- amostra$meta
   meta$versao <- versao
   meta$anos <- anos
-  saveRDS(meta, file.path(destino, "sinesp_vde_meta.rds"))
-  saveRDS(pop, file.path(destino, "sinesp_vde_pop.rds"))
-  caminhos <- file.path(destino, c(arquivos, "sinesp_vde_meta.rds",
-                                   "sinesp_vde_pop.rds"))
+  BrazilCrime:::gravar_meta_json(meta, file.path(destino, "sinesp_vde_meta.json"))
+  nanoparquet::write_parquet(as.data.frame(pop),
+                             file.path(destino, "sinesp_vde_pop.parquet"))
+  caminhos <- file.path(destino, c(arquivos, "sinesp_vde_meta.json",
+                                   "sinesp_vde_pop.parquet"))
   manifesto <- data.frame(versao = versao, arquivo = basename(caminhos),
                           ano = c(anos, NA, NA), md5 = unname(tools::md5sum(caminhos)))
-  utils::write.csv(manifesto, file.path(destino, "manifesto.csv"),
+  utils::write.csv(manifesto, file.path(destino, "manifesto_parquet.csv"),
                    row.names = FALSE)
   dir.create(file.path(pasta, "download", "dados"), showWarnings = FALSE)
-  file.copy(file.path(destino, "manifesto.csv"),
-            file.path(pasta, "download", "dados", "manifesto.csv"),
+  file.copy(file.path(destino, "manifesto_parquet.csv"),
+            file.path(pasta, "download", "dados", "manifesto_parquet.csv"),
             overwrite = TRUE)
   invisible(destino)
 }

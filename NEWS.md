@@ -57,7 +57,10 @@
 * A base completa não acompanha mais o pacote. Ela é atualizada todo mês,
   publicada em releases do GitHub e baixada na primeira consulta, com cache
   local. Sem internet e sem cópia baixada, as funções devolvem `NULL` com uma
-  mensagem. O pacote traz uma amostra do Acre para uso sem internet.
+  mensagem. O pacote traz uma amostra do Acre para uso sem internet. Os
+  arquivos são publicados em Parquet (com os metadados em JSON), os mesmos
+  lidos pela biblioteca Python
+  [brazilcrime](https://github.com/igorlaltuf/brazilcrime-py).
 
 * Valores inexistentes em `state`, `city`, `category`, `typology` ou `year`
   geram erro em vez de um resultado vazio. Os nomes são comparados sem

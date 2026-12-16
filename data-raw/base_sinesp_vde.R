@@ -311,7 +311,7 @@ url_releases <- Sys.getenv(
   "https://github.com/GiovanniVargette/BrazilCrime/releases"
 )
 manifesto_publicado <- tryCatch(
-  utils::read.csv(paste0(url_releases, "/download/dados/manifesto.csv")),
+  utils::read.csv(paste0(url_releases, "/download/dados/manifesto_parquet.csv")),
   error = function(e) NULL, warning = function(w) NULL
 )
 
@@ -324,13 +324,13 @@ sinesp_vde_pop <- tryCatch(
     message("Falha ao montar a população (", conditionMessage(e), "); ",
             "repetindo a da última release.")
     stopifnot("Sem release anterior com população" = !is.null(manifesto_publicado))
-    destino <- tempfile(fileext = ".rds")
+    destino <- tempfile(fileext = ".parquet")
     utils::download.file(
       paste0(url_releases, "/download/", manifesto_publicado$versao[1],
-             "/sinesp_vde_pop.rds"),
+             "/sinesp_vde_pop.parquet"),
       destino, mode = "wb", quiet = TRUE
     )
-    readRDS(destino)
+    dplyr::as_tibble(nanoparquet::read_parquet(destino))
   }
 )
 sinesp_vde_meta$populacao <- resumo_populacao(sinesp_vde_pop)

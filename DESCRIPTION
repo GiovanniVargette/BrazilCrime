@@ -19,6 +19,8 @@ Imports:
     dplyr,
     forecast,
     ggplot2,
+    jsonlite,
+    nanoparquet,
     stats,
     tools,
     utils
