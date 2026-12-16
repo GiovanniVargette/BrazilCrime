@@ -15,7 +15,7 @@
 #' **Reproducibility.** `data_version = "latest"` uses the most recent copy. To
 #' get the same results later, record the version reported in the message (or
 #' by [sinesp_vde_info()]) and pass it in `data_version`, e.g.
-#' `data_version = "dados-2026-12-10"`: every copy stays available.
+#' `data_version = "dados-2026-12-16"`: every copy stays available.
 #'
 #' Without internet access, the function uses the most recent copy already
 #' downloaded; if there is none, it returns `NULL` with a message.
@@ -37,7 +37,7 @@
 #'   and `data` are replaced by `n_meses`, the number of months with data in
 #'   that year (a value below 12 means the year is incomplete).
 #' @param data_version Copy of the database: `"latest"` (default), a version
-#'   such as `"dados-2026-12-10"`, or `"amostra"` for the sample bundled with
+#'   such as `"dados-2026-12-16"`, or `"amostra"` for the sample bundled with
 #'   the package.
 #' @param pop_source Population used to compute rates: `NULL` (default, no
 #'   rates), `"datasus"` or `"ibge"`. See the section *Population and rates*
@@ -330,7 +330,7 @@ population_message <- function(df, pop_source, granularity) {
 #' complete each series is.
 #'
 #' @param data_version `"latest"` (default), a version such as
-#'   `"dados-2026-12-10"` or `"amostra"` (see [get_sinesp_vde_data()]).
+#'   `"dados-2026-12-16"` or `"amostra"` (see [get_sinesp_vde_data()]).
 #'
 #' @return `NULL` if the information cannot be downloaded. Otherwise, a list
 #'   with:

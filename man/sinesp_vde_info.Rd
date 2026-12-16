@@ -8,7 +8,7 @@ sinesp_vde_info(data_version = "latest")
 }
 \arguments{
 \item{data_version}{\code{"latest"} (default), a version such as
-\code{"dados-2026-12-10"} or \code{"amostra"} (see \code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}).}
+\code{"dados-2026-12-16"} or \code{"amostra"} (see \code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}).}
 }
 \value{
 \code{NULL} if the information cannot be downloaded. Otherwise, a list

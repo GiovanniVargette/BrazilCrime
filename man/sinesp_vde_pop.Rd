@@ -15,7 +15,7 @@ sinesp_vde_pop(data_version = "latest")
 }
 \arguments{
 \item{data_version}{\code{"latest"} (default), a version such as
-\code{"dados-2026-12-10"} or \code{"amostra"} (Acre only; see
+\code{"dados-2026-12-16"} or \code{"amostra"} (Acre only; see
 \code{\link[=get_sinesp_vde_data]{get_sinesp_vde_data()}}).}
 }
 \value{

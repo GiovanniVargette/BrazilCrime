@@ -41,7 +41,7 @@ rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and 
 and \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}.}
 
 \item{data_version}{Copy of the database: \code{"latest"} (default), a version
-such as \code{"dados-2026-12-10"}, or \code{"amostra"} for the sample bundled with
+such as \code{"dados-2026-12-16"}, or \code{"amostra"} for the sample bundled with
 the package.}
 }
 \value{
@@ -68,7 +68,7 @@ to see when the copy was extracted and which period it covers.
 \strong{Reproducibility.} \code{data_version = "latest"} uses the most recent copy. To
 get the same results later, record the version reported in the message (or
 by \code{\link[=sinesp_vde_info]{sinesp_vde_info()}}) and pass it in \code{data_version}, e.g.
-\code{data_version = "dados-2026-12-10"}: every copy stays available.
+\code{data_version = "dados-2026-12-16"}: every copy stays available.
 
 Without internet access, the function uses the most recent copy already
 downloaded; if there is none, it returns \code{NULL} with a message.

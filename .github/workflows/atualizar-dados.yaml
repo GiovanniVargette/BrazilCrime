@@ -70,9 +70,7 @@ jobs:
               --notes-file "$pasta/NOTAS.md" \
               --latest=false
           fi
-          # A release fixa "dados" guarda o manifesto da versão mais recente. O
-          # manifesto.csv que também está nela é o das versões antigas do
-          # pacote (.rds) e fica parado em dados-2026-12-10.
+          # A release fixa "dados" guarda o manifesto da versão mais recente.
           if ! gh release view dados > /dev/null 2>&1; then
             gh release create dados --title "Dados do Sinesp VDE (versão mais recente)" \
               --notes "Manifesto da versão mais recente da base, lido pelo pacote R e pela biblioteca Python." \

@@ -34,7 +34,7 @@
 #' Ministry of Health has no fixed date) and revisions enter the next copy.
 #'
 #' @param data_version `"latest"` (default), a version such as
-#'   `"dados-2026-12-10"` or `"amostra"` (Acre only; see
+#'   `"dados-2026-12-16"` or `"amostra"` (Acre only; see
 #'   [get_sinesp_vde_data()]).
 #'
 #' @return `NULL` if the table cannot be downloaded. Otherwise, a data frame

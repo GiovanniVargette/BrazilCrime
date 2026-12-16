@@ -9,10 +9,9 @@
 # cache do usuário (tools::R_user_dir()), uma pasta por versão; só as versões
 # mais recentes são mantidas.
 #
-# As primeiras releases traziam arquivos .rds e o manifesto.csv, lidos pelas
-# versões de desenvolvimento anteriores. A release "dados-2026-12-10" é a
-# última com eles, e o manifesto.csv da release fixa "dados" continua
-# apontando para ela.
+# A primeira release (dados-2026-12-10, já apagada) trazia arquivos .rds e o
+# manifesto.csv, lidos por versões de desenvolvimento anteriores; desde
+# dados-2026-12-16, as releases trazem só Parquet e JSON.
 
 repo_dados <- "GiovanniVargette/BrazilCrime"
 versoes_no_cache <- 3
@@ -91,7 +90,7 @@ resolver_versao <- function(data_version) {
   if (!is.character(data_version) || length(data_version) != 1 ||
       is.na(data_version)) {
     stop("`data_version` must be \"latest\", \"amostra\" or a version such as ",
-         "\"dados-2026-12-10\".", call. = FALSE)
+         "\"dados-2026-12-16\".", call. = FALSE)
   }
   if (data_version == "amostra") {
     return(list(versao = "amostra",
@@ -128,7 +127,7 @@ resolver_versao <- function(data_version) {
 
   if (!grepl("^dados-\\d{4}-\\d{2}-\\d{2}$", data_version)) {
     stop("`data_version` must be \"latest\", \"amostra\" or a version such as ",
-         "\"dados-2026-12-10\".", call. = FALSE)
+         "\"dados-2026-12-16\".", call. = FALSE)
   }
   local <- file.path(cache_dir(), data_version, manifesto_dados)
   if (!file.exists(local)) {

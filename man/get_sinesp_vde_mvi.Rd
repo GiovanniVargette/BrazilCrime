@@ -33,7 +33,7 @@ rates), \code{"datasus"} or \code{"ibge"}. See the section \emph{Population and 
 and \code{\link[=sinesp_vde_pop]{sinesp_vde_pop()}}.}
 
 \item{data_version}{Copy of the database: \code{"latest"} (default), a version
-such as \code{"dados-2026-12-10"}, or \code{"amostra"} for the sample bundled with
+such as \code{"dados-2026-12-16"}, or \code{"amostra"} for the sample bundled with
 the package.}
 }
 \value{

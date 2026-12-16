@@ -60,7 +60,7 @@ uma nova versão do pacote.
 library(BrazilCrime)
 
 info <- sinesp_vde_info()
-info$versao        # versão da cópia, por exemplo "dados-2026-12-10"
+info$versao        # versão da cópia, por exemplo "dados-2026-12-16"
 info$extraido_em   # data em que as planilhas foram baixadas
 info$periodo_fim   # último mês coberto
 info$cobertura     # primeiro e último mês com dado de cada série
@@ -75,7 +75,7 @@ mensagem da consulta e passe-a em `data_version`. A versão fixa as contagens e
 a população usada nas taxas:
 
 ```r
-dados <- get_sinesp_vde_data(state = "PE", data_version = "dados-2026-12-10")
+dados <- get_sinesp_vde_data(state = "PE", data_version = "dados-2026-12-16")
 ```
 
 Todas as versões continuam disponíveis no GitHub.
