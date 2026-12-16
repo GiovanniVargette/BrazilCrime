@@ -13,6 +13,15 @@
 # O manifesto também é enviado à release fixa "dados", que aponta para a versão
 # mais recente (o pacote lê dela quando data_version = "latest").
 #
+# Para a biblioteca Python (brazilcrime), que não lê .rds com rapidez, cada
+# release traz também os mesmos dados em formatos abertos (gravar_parquet()):
+#   - sinesp_vde_<ano>.parquet ... linhas de um ano
+#   - sinesp_vde_pop.parquet ..... população
+#   - sinesp_vde_meta.json ....... metadados (tabelas em colunas, datas ISO)
+#   - manifesto_parquet.csv ...... manifesto desses arquivos, no mesmo formato
+# O manifesto é separado para não mudar o que as versões do pacote R já
+# publicadas leem de manifesto.csv.
+#
 # Os arquivos ficam em data-raw/release/<etiqueta>/ (ignorado pelo git), e a
 # etiqueta nova é escrita em data-raw/release/NOVA para o workflow do GitHub
 # Actions publicar.
@@ -70,8 +79,13 @@ publicar_dados <- function(base, meta, dicionario, notas, pop, assinatura,
     "",
     "Use no R com:",
     "",
-    paste0("    get_sinesp_vde_data(data_version = \"", versao, "\")")
+    paste0("    get_sinesp_vde_data(data_version = \"", versao, "\")"),
+    "",
+    "e no Python com:",
+    "",
+    paste0("    brazilcrime.get_sinesp_vde_data(data_version=\"", versao, "\")")
   ), file.path(pasta, "NOTAS.md"))
+  gravar_parquet(pasta)
   writeLines(versao, file.path(destino, "NOVA"))
 
   # Amostra embutida no pacote
@@ -96,4 +110,60 @@ publicar_dados <- function(base, meta, dicionario, notas, pop, assinatura,
   message("Release ", versao, " gravada em ", pasta, " (",
           round(sum(manifesto$bytes) / 2^20, 1), " MB).")
   invisible(versao)
+}
+
+# Grava, ao lado dos .rds de uma release, as cópias em Parquet e JSON lidas pela
+# biblioteca Python, e o manifesto delas. Lê só os arquivos da pasta, então
+# também serve para acrescentar esses arquivos a uma release já publicada:
+#   gh release download dados-AAAA-MM-DD -D pasta
+#   gravar_parquet("pasta")
+#   gh release upload dados-AAAA-MM-DD pasta/*.parquet pasta/*.json \
+#     pasta/manifesto_parquet.csv
+gravar_parquet <- function(pasta) {
+  # Um grupo de linhas por arquivo: com o padrão do nanoparquet (grupos
+  # menores), cada ano ocupa 2,5 MB em vez de 0,3 MB.
+  opcoes <- nanoparquet::parquet_options(num_rows_per_row_group = 1e7,
+                                         compression_level = 19)
+  manifesto <- utils::read.csv(file.path(pasta, "manifesto.csv"),
+                               stringsAsFactors = FALSE)
+  anuais <- manifesto[!is.na(manifesto$ano), , drop = FALSE]
+  arquivos <- character(0)
+  for (i in seq_len(nrow(anuais))) {
+    parte <- as.data.frame(readRDS(file.path(pasta, anuais$arquivo[i])))
+    arquivo <- sub("\\.rds$", ".parquet", anuais$arquivo[i])
+    nanoparquet::write_parquet(parte, file.path(pasta, arquivo),
+                               compression = "zstd", options = opcoes)
+    arquivos <- c(arquivos, arquivo)
+  }
+  pop <- as.data.frame(readRDS(file.path(pasta, "sinesp_vde_pop.rds")))
+  nanoparquet::write_parquet(pop, file.path(pasta, "sinesp_vde_pop.parquet"),
+                             compression = "zstd", options = opcoes)
+  meta <- readRDS(file.path(pasta, "sinesp_vde_meta.rds"))
+  meta[] <- lapply(meta, function(x) {
+    if (is.data.frame(x)) as.data.frame(x) else x
+  })
+  json <- jsonlite::toJSON(meta, dataframe = "columns", Date = "ISO8601",
+                           na = "null", null = "null", digits = NA,
+                           auto_unbox = TRUE, pretty = TRUE)
+  # `anos` é sempre uma lista, mesmo com um ano só
+  meta_json <- jsonlite::fromJSON(json, simplifyVector = FALSE)
+  meta_json$anos <- as.list(meta$anos)
+  writeLines(jsonlite::toJSON(meta_json, auto_unbox = TRUE, null = "null",
+                              digits = NA, pretty = TRUE),
+             file.path(pasta, "sinesp_vde_meta.json"), useBytes = TRUE)
+
+  caminhos <- file.path(pasta, c(arquivos, "sinesp_vde_pop.parquet",
+                                 "sinesp_vde_meta.json"))
+  manifesto_parquet <- data.frame(
+    versao = manifesto$versao[1],
+    arquivo = basename(caminhos),
+    ano = c(anuais$ano, NA, NA),
+    linhas = c(anuais$linhas, nrow(pop), NA),
+    bytes = file.size(caminhos),
+    md5 = unname(tools::md5sum(caminhos)),
+    assinatura = manifesto$assinatura[1]
+  )
+  utils::write.csv(manifesto_parquet, file.path(pasta, "manifesto_parquet.csv"),
+                   row.names = FALSE)
+  invisible(manifesto_parquet)
 }

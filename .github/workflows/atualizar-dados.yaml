@@ -44,6 +44,7 @@ jobs:
             any::foreign
             any::readxl
             any::jsonlite
+            any::nanoparquet
             any::openssl
             any::rlang
 
@@ -58,18 +59,22 @@ jobs:
           fi
           tag=$(cat data-raw/release/NOVA)
           pasta="data-raw/release/$tag"
+          # .rds para o pacote R; .parquet e .json para a biblioteca Python
+          arquivos=("$pasta"/*.rds "$pasta"/manifesto.csv "$pasta"/*.parquet \
+            "$pasta"/sinesp_vde_meta.json "$pasta"/manifesto_parquet.csv)
           if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "$pasta"/*.rds "$pasta"/manifesto.csv --clobber
+            gh release upload "$tag" "${arquivos[@]}" --clobber
           else
-            gh release create "$tag" "$pasta"/*.rds "$pasta"/manifesto.csv \
+            gh release create "$tag" "${arquivos[@]}" \
               --title "Dados do Sinesp VDE ($tag)" \
               --notes-file "$pasta/NOTAS.md" \
               --latest=false
           fi
-          # A release fixa "dados" guarda só o manifesto da versão mais recente
+          # A release fixa "dados" guarda só os manifestos da versão mais recente
           if ! gh release view dados > /dev/null 2>&1; then
             gh release create dados --title "Dados do Sinesp VDE (versão mais recente)" \
-              --notes "Manifesto da versão mais recente da base, lido pelo pacote." \
+              --notes "Manifestos da versão mais recente da base, lidos pelo pacote R e pela biblioteca Python." \
               --latest=false
           fi
-          gh release upload dados "$pasta"/manifesto.csv --clobber
+          gh release upload dados "$pasta"/manifesto.csv \
+            "$pasta"/manifesto_parquet.csv --clobber
