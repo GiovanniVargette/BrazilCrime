@@ -264,6 +264,12 @@ stopifnot(!anyNA(bruto[c("uf", "municipio", "evento", "abrangencia")]),
 base <- bruto |>
   adicionar_cod_ibge() |>
   somar_linhas_repetidas()
+linhas_fonte <- nrow(bruto)
+linhas_por_ano <- unname(vapply(lista, nrow, integer(1)))
+# A base tem 9 milhões de linhas, e o GitHub Actions tem 16 GB de memória:
+# cópias que não serão mais usadas são apagadas logo.
+rm(lista, bruto)
+invisible(gc())
 
 sinesp_vde_cobertura <- calcular_cobertura(base, dicionario)
 
@@ -280,8 +286,14 @@ sinesp_vde_data <- base |>
   arrange(uf, municipio, ano, mes, evento, abrangencia, agente, arma,
           faixa_etaria)
 
+rm(base)
+invisible(gc())
+
+# vec_duplicate_any() compara as linhas por hash, coluna a coluna;
+# anyDuplicated() num data frame monta uma lista R para cada uma das
+# 9 milhões de linhas e chegava a 12 GB.
 stopifnot(
-  !anyDuplicated(sinesp_vde_data[dimensoes]),
+  !vctrs::vec_duplicate_any(sinesp_vde_data[dimensoes]),
   all(is.na(sinesp_vde_data$cod_ibge) ==
         (sinesp_vde_data$municipio == "NÃO INFORMADO"))
 )
@@ -295,14 +307,14 @@ sinesp_vde_meta <- list(
   periodo_inicio = as.Date("2015-01-01"),
   periodo_fim = as.Date(sprintf("%d-%02d-01", ultimo %/% 100L, ultimo %% 100L)),
   linhas = nrow(sinesp_vde_data),
-  linhas_fonte = nrow(bruto),
+  linhas_fonte = linhas_fonte,
   arquivos = data.frame(
     ano = anos,
     url = vapply(anos, url_ano, character(1)),
     sha256 = unname(vapply(arquivos, \(f) {
       as.character(openssl::sha256(file(f)))
     }, character(1))),
-    linhas = unname(vapply(lista, nrow, integer(1)))
+    linhas = linhas_por_ano
   )
 )
 
